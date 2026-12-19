@@ -12,6 +12,7 @@ local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
 local HomeData = require(Shared:WaitForChild("HomeData"))
 local infrastructure = script.Parent.Parent:WaitForChild("Infrastructure")
 local ReceiptGrant = require(infrastructure:WaitForChild("ReceiptGrant"))
+local Diagnostics = require(infrastructure:WaitForChild("Diagnostics"))
 
 local StoreService = {}
 
@@ -25,6 +26,7 @@ local function processReceipt(receipt)
 	local data = player and DataService:GetData(player)
 	local id = receipt.PurchaseId
 	if not data or type(id) ~= "string" or id == "" then
+		Diagnostics.increment("store.pending.profile")
 		return pending
 	end
 
@@ -37,6 +39,7 @@ local function processReceipt(receipt)
 			return EconomyService:ExchangeCash(player, 0, amount, id, "receipt")
 		end)
 	if code ~= "recorded" and code ~= "staged" then
+		Diagnostics.increment("store.pending." .. code)
 		warn(string.format("[StoreService] user=%d product=%d receipt=%s code=%s",
 			player.UserId, receipt.ProductId, id, code))
 		return pending
@@ -44,6 +47,7 @@ local function processReceipt(receipt)
 
 	-- A concurrent retry can see a staged receipt. Both paths require a confirmed save.
 	if not DataService:Flush(player) then
+		Diagnostics.increment("store.pending.persistence")
 		return pending
 	end
 	if product and product.OneTime then
@@ -56,6 +60,7 @@ local function processReceipt(receipt)
 		end
 		notify(player, message)
 	end
+	Diagnostics.increment("store.confirmed")
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 

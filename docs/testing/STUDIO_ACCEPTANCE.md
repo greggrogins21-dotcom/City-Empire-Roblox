@@ -18,4 +18,5 @@ Use a separate local place copy and an isolated test experience where API access
 - [ ] Open Map on mouse and touch. Select an owned property, business plot, mission destination and career task. Set and clear an arbitrary waypoint. Confirm city routes use the drawn grid and out-of-city destinations retain a direct indicator. Confirm the minimap follows the character during normal gameplay.
 - [ ] Follow onboarding with a new profile. Skip midway, rejoin, and resume. Confirm older profiles with completed activities advance only through consecutive satisfied steps.
 - [ ] Verify Store displays unconfigured products and passes safely. Run receipt failure/retry tests in the isolated automated harness before any separate paid-product acceptance.
+- [ ] In Studio, run `/diagnostics` after a deposit, withdrawal and regular gameplay actions. Confirm the server Output shows corresponding deltas and only aggregate counters. Check that the latest build leaves every product and pass unconfigured.
 - [ ] Capture the desktop, mobile, and multiplayer samples in [the performance workflow](PERFORMANCE.md). Record benchmark rows and compare their budgets.

@@ -9,6 +9,7 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 
 local infrastructure = script.Parent.Parent:WaitForChild("Infrastructure")
 local Money = require(infrastructure:WaitForChild("Money"))
+local Diagnostics = require(infrastructure:WaitForChild("Diagnostics"))
 
 local EconomyService = {}
 local LIMIT = Config.Economy.MaxMoney
@@ -34,6 +35,10 @@ function EconomyService:GetBank(player)
 end
 
 local function record(player, category, reason, cashDelta, bankDelta)
+	local metric = "economy." .. category
+	Diagnostics.increment(metric .. ".operations")
+	Diagnostics.increment(metric .. ".cash_delta", cashDelta)
+	Diagnostics.increment(metric .. ".bank_delta", bankDelta)
 	print(string.format("[EconomyService] user=%d category=%s reason=%q cash_delta=%d bank_delta=%d",
 		player.UserId, category, reason, cashDelta, bankDelta))
 end
@@ -55,6 +60,8 @@ function EconomyService:ExchangeCash(player, debit, credit, reason, category)
 	if ok then
 		record(player, category, reason or category, credit - debit, 0)
 		task.defer(self.Sync, self, player)
+	else
+		Diagnostics.increment("economy.rejected." .. code)
 	end
 	return ok, code
 end
@@ -82,6 +89,7 @@ local function transfer(player, amount, deposit)
 	end
 	local ok, code = Money.transfer(data, amount, deposit, LIMIT)
 	if not ok then
+		Diagnostics.increment("economy.rejected." .. code)
 		if code == "balance_limit" then
 			return false, if deposit then "Your bank balance would exceed its limit." else "Your cash balance would exceed its limit."
 		elseif code == "insufficient_funds" then

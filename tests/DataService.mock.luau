@@ -2,6 +2,7 @@ local Schema = require("../src/server/Infrastructure/ProfileSchema")
 local Lease = require("../src/server/Infrastructure/ProfileLease")
 local ReceiptGrant = require("../src/server/Infrastructure/ReceiptGrant")
 local Money = require("../src/server/Infrastructure/Money")
+local Diagnostics = require("../src/server/Infrastructure/Diagnostics")
 local defaults = { StartingCash = 100, StartingBank = 200, MaxMoney = 1000 }
 
 local function makeStore()
@@ -70,7 +71,10 @@ local function harness(store, token)
 	function objects:WaitForChild(name)
 		return name
 	end
-	local modules = { ProfileLease = Lease, ProfileSchema = Schema, Config = { Economy = defaults, Data = { AutosaveInterval = 180 } } }
+	local modules = {
+		ProfileLease = Lease, ProfileSchema = Schema, Diagnostics = Diagnostics,
+		Config = { Economy = defaults, Data = { AutosaveInterval = 180 } },
+	}
 	local selectedStore
 	local services = {
 		Players = players,

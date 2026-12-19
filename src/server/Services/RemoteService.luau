@@ -14,6 +14,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local infrastructure = script.Parent.Parent:WaitForChild("Infrastructure")
 local Contracts = require(infrastructure:WaitForChild("RemoteContracts"))
+local Diagnostics = require(infrastructure:WaitForChild("Diagnostics"))
 
 local RemoteService = {}
 local ready = {}
@@ -135,11 +136,14 @@ function RemoteService:Connect(name, handler)
 
 	local contract = assert(Contracts.get(name, false), "Missing incoming contract for " .. name)
 	remote.OnServerEvent:Connect(function(player, ...)
-		if rejection(player, name, contract, ...) then
+		local reason = rejection(player, name, contract, ...)
+		if reason then
+			Diagnostics.increment("remote." .. name .. "." .. reason)
 			return
 		end
 		local ok, err = pcall(handler, player, ...)
 		if not ok then
+			Diagnostics.increment("remote." .. name .. ".error")
 			warn(string.format("[RemoteService] Error handling '%s' from %s: %s", name, player.Name, tostring(err)))
 		end
 	end)
@@ -156,10 +160,12 @@ function RemoteService:SetFunction(name, handler)
 	remote.OnServerInvoke = function(player, ...)
 		local reason = rejection(player, name, contract, ...)
 		if reason then
+			Diagnostics.increment("remote." .. name .. "." .. reason)
 			return false, rejectionMessages[reason], reason
 		end
 		local results = table.pack(pcall(handler, player, ...))
 		if not results[1] then
+			Diagnostics.increment("remote." .. name .. ".error")
 			warn(string.format("[RemoteService] Error in function '%s' from %s: %s", name, player.Name, tostring(results[2])))
 			return false, rejectionMessages.error, "error"
 		end

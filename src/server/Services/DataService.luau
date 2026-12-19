@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local infrastructure = script.Parent.Parent:WaitForChild("Infrastructure")
 local ProfileLease = require(infrastructure:WaitForChild("ProfileLease"))
 local ProfileSchema = require(infrastructure:WaitForChild("ProfileSchema"))
+local Diagnostics = require(infrastructure:WaitForChild("Diagnostics"))
 
 local DataService = {}
 local STORE_NAME = if RunService:IsStudio() then "PlayerData_Studio_v1" else "PlayerData_v1"
@@ -22,6 +23,7 @@ local loadedCallbacks = {}
 local closing = false
 
 local function report(player, operation, code)
+	Diagnostics.increment("data." .. operation .. ".errors")
 	warn(string.format("[DataService] user=%d operation=%s code=%s", player.UserId, operation, tostring(code)))
 end
 
@@ -238,6 +240,7 @@ local function loadPlayer(player)
 		return
 	end
 	profile.Data.Stats.Joins += 1
+	Diagnostics.increment("data.profiles_loaded")
 	player:SetAttribute("ProfileLoaded", true)
 	for _, callback in loadedCallbacks do
 		dispatchLoaded(player, callback)

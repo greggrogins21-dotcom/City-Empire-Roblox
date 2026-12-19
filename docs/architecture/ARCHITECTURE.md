@@ -34,4 +34,8 @@ The map projects CityLayout and TownData, receives mission and shift targets fro
 
 Tutorial progress is monotonic and persisted with the player's skipped state. Contact interactions, mission acceptance, a successful deposit, and observed plot distance feed the tutorial alongside existing ownership, career and shift records.
 
+## Local operations
+
+`Diagnostics` stores per-server counters and monetary deltas for incoming request rejections, handler errors, profile loads and errors, economy transactions, and receipt confirmation. In Studio, `/diagnostics` prints the aggregated counters to Output. Counters are process-local and reset when the server stops. ShopData's purchase flag remains disabled.
+
 See [the build and sync workflow](../../README.md) and [baseline inventory](../audit/BASELINE.md). Rojo project and sync flags follow its [project format](https://rojo.space/docs/v7/project-format/) and [sync rules](https://rojo.space/docs/v7/sync-details/).

@@ -12,4 +12,18 @@
 | P1 | Race entry used the seat name alone. The server now verifies the active registered vehicle, its occupant and ownership. Race movement thresholds require live tuning across network conditions. | RaceService and VehicleService |
 | P2 | Large procedural generators and client update loops need device and server measurements. | MapService, InteriorService, CountryService, TownService, TrafficController, PedestrianController, WeatherController |
 
-Follow up with remote and world interaction authority, reward delivery, side quests, property and tycoon reconciliation, race persistence, and content reference validation.
+## Incoming requests
+
+RemoteService applies a player-wide rate limit, per-contract limits, argument and action validation, and readiness gating. Service-specific permissions still apply.
+
+| Entry points | Server authority |
+| --- | --- |
+| `ClientReady` | Accepts zero arguments, registers the individual client, and schedules that client's state synchronization. |
+| `GoToPlot`, `HomeAction` | Plot ownership, home ownership and guest opt-in are server-side. Fast travel shares state eligibility. Furniture and decor require the active owned interior and proximity. |
+| `CollectItem`, `CollectToken`, `MissionAction`, `SideQuestAction` | Definitions, target order, acceptance proximity, ownership checks and rewards live on the server. Studio verification is needed for producer coverage and marker reachability. |
+| `BankTransaction`, `HustleAction`, `PropertyAction`, `TycoonAction` | Prices and balances are server-owned. The services check an ATM or teller, the trader, property signage, or the owner of the active plot. |
+| `VehicleAction`, `RaceAction` | The server tracks owned vehicles, the actual driver seat and checkpoint order. Physics still use normal driver network ownership. |
+| `WeaponAction`, `FireWeapon`, `ReloadWeapon` | Requests have bounded IDs and finite aim vectors. WeaponService uses owned/equipped state and handles fire, hit and reload on the server. Validate latency and weapon UI in Studio. |
+| `CareerAction`, `OnboardingAction` | Work outcomes require the current server-owned shift and a valid site or chore. Tutorial map acknowledgement carries no currency or progression reward. |
+
+Roblox prompts, touch signals, seats, and internal GameEvents can also initiate actions. The reviewed work includes teller endpoints, CountryService chores, home furniture and door interactions, collecting and racing. Remaining physical interactions and full multiplayer behavior require further review and Studio acceptance.

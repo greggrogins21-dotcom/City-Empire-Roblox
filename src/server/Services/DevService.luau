@@ -26,6 +26,8 @@ local WantedService = require(script.Parent:WaitForChild("WantedService"))
 local WeaponService = require(script.Parent:WaitForChild("WeaponService"))
 local InteriorService = require(script.Parent:WaitForChild("InteriorService"))
 local WeatherService = require(script.Parent:WaitForChild("WeatherService"))
+local infrastructure = script.Parent.Parent:WaitForChild("Infrastructure")
+local Diagnostics = require(infrastructure:WaitForChild("Diagnostics"))
 
 local INTERIOR_TYPES = { mart = "Mart", diner = "Diner", bank = "Bank", gunstore = "GunStore", gunshop = "GunStore", lounge = "Lounge", realty = "Realty", barber = "Barber", boutique = "Boutique", spa = "Spa", laundromat = "Laundromat", autoshop = "AutoShop", gym = "Gym", hotel = "Hotel", cinema = "Cinema", arcade = "Arcade", taqueria = "Taqueria", tacos = "Taqueria", bbq = "BBQ", pizza = "Pizzeria", pizzeria = "Pizzeria", burger = "BurgerJoint", wok = "Wok", cafe = "Cafe", coffee = "Cafe" }
 
@@ -230,6 +232,14 @@ local function handle(player, message)
 		local HomeService = require(script.Parent:WaitForChild("HomeService"))
 		local _, message = HomeService:GoHome(player)
 		say(player, message or "")
+	elseif command == "diagnostics" then
+		local items = {}
+		for name, value in Diagnostics.snapshot() do
+			table.insert(items, string.format("%s=%d", name, value))
+		end
+		table.sort(items)
+		print("[Diagnostics] " .. table.concat(items, " "))
+		say(player, "Server diagnostics written to Studio Output.")
 	elseif command == "heal" then
 		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if humanoid then

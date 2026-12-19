@@ -15,5 +15,6 @@
 | Navigation and onboarding | Projection round-trip, city road snapping and out-of-grid fallback passed, as did tutorial gating, pause/resume and completion. Map labels, waypoint interaction and the UI layout await Studio. |
 | Economy scenarios | The source-driven model generated three projections. Catalog IDs and prices, offline minimum duration and caps, and franchise prerequisites passed. See [economy baseline](../development/ECONOMY.md). |
 | Benchmark harness | Compiles with Luau CLI. Actual profiling remains pending. See [performance budgets and capture instructions](PERFORMANCE.md). |
+| Local diagnostics | Pass for numeric aggregation, negative deltas and snapshot isolation. Studio chat command and output remain pending manual validation. |
 | Roblox Studio | Pending. Only the installer was found. |
 | Multiplayer, persistence API, and performance | Pending Studio and isolated test-environment acceptance. |
