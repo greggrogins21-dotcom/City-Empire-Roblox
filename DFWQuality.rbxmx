@@ -1,0 +1,487 @@
+<roblox version="4"><Item class="Folder"><Properties><string name="Name">DFWQuality</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Routes</string><ProtectedString name="Source">local Routes = {}
+
+local function p(x, z)
+	return Vector3.new(x, 0.6, z)
+end
+
+function Routes.Exchange(x, v, y)
+	return Vector3.new(85 + x, y or 0.6, -3800 - v)
+end
+
+Routes.List = {
+	{
+		Id = &quot;MetroSurvey&quot;, Name = &quot;Metro Market Survey&quot;, Minutes = 16, Cash = 3200, XP = 650,
+		Description = &quot;Survey demand across the metro before opening a shop.&quot;,
+		Stops = {
+			{ &quot;City Plaza&quot;, p(0, 24) }, { &quot;Plano market&quot;, p(85, -1720) },
+			{ &quot;Trinity Exchange south&quot;, Routes.Exchange(16, 35) },
+			{ &quot;Exchange waterfront&quot;, Routes.Exchange(15, 640) },
+			{ &quot;Exchange terminal&quot;, Routes.Exchange(15, 1030) },
+		},
+	},
+	{
+		Id = &quot;RegionalDelivery&quot;, Name = &quot;Regional Delivery Circuit&quot;, Minutes = 20, Cash = 5200, XP = 950,
+		Description = &quot;Visit regional distribution stops and finish at the exchange.&quot;,
+		Stops = {
+			{ &quot;Irving depot&quot;, p(-1720, -85) }, { &quot;City Plaza&quot;, p(0, 24) },
+			{ &quot;Mesquite depot&quot;, p(1720, 85) }, { &quot;Plano depot&quot;, p(85, -1720) },
+			{ &quot;Exchange terminal&quot;, Routes.Exchange(15, 1030) },
+		},
+	},
+	{
+		Id = &quot;PropertyAtlas&quot;, Name = &quot;Property Appraisal Tour&quot;, Minutes = 18, Cash = 4400, XP = 800,
+		Description = &quot;Inspect residential markets and the new waterfront district.&quot;,
+		Stops = {
+			{ &quot;City Plaza&quot;, p(0, 24) }, { &quot;Arlington center&quot;, p(-85, 1720) },
+			{ &quot;Irving center&quot;, p(-1720, -85) }, { &quot;Exchange offices&quot;, Routes.Exchange(16, 300) },
+			{ &quot;Exchange waterfront&quot;, Routes.Exchange(15, 640) },
+		},
+	},
+	{
+		Id = &quot;VisitorCircuit&quot;, Name = &quot;Visitor Guide Circuit&quot;, Minutes = 17, Cash = 3900, XP = 750,
+		Description = &quot;Tour the metro&apos;s visitor stops and the new river crossing.&quot;,
+		Stops = {
+			{ &quot;City Plaza&quot;, p(0, 24) }, { &quot;Mesquite center&quot;, p(1720, 85) },
+			{ &quot;Plano center&quot;, p(85, -1720) }, { &quot;Exchange waterfront&quot;, Routes.Exchange(15, 640) },
+			{ &quot;Exchange terminal&quot;, Routes.Exchange(15, 1030) },
+		},
+	},
+}
+return Routes
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">VehicleFinish</string><ProtectedString name="Source">-- Exterior trim shared by the showroom and player-owned cars.
+local Finish = {}
+local V, C = Vector3.new, Color3.fromRGB
+local graphite, alloy = C(35,40,45), C(174,183,188)
+local warm, red = C(245,234,194), C(211,48,39)
+function Finish.Apply(model, origin, vehicle, base)
+    if model:GetAttribute(&quot;ExteriorFinished&quot;) then return end
+    model:SetAttribute(&quot;ExteriorFinished&quot;, true)
+    local w, h, l = vehicle.Size.X*1.2, vehicle.Size.Y*1.2, vehicle.Size.Z*1.2
+    local style = vehicle.Style
+    local big = style == &quot;Truck&quot; or style == &quot;Ranch&quot; or style == &quot;Rover&quot; or style == &quot;SUV&quot; or style == &quot;Bus&quot;
+    local radius = if big then 1.95 else 1.45
+    local bottom = if style == &quot;Lowrider&quot; then radius*0.48 else radius*0.7
+    local bodyH = math.max(h*0.5, 1.55)
+    local y = bottom + bodyH*0.62
+    local function trim(name, size, cf, color, material)
+        local p = Instance.new(&quot;Part&quot;)
+        p.Name, p.Size, p.CFrame = name, size, origin*cf
+        p.Color, p.Material = color, material or Enum.Material.SmoothPlastic
+        p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
+        p.Massless = true
+        p.Anchored = base == nil
+        p.Parent = model
+        if base then
+            local weld = Instance.new(&quot;WeldConstraint&quot;)
+            weld.Part0, weld.Part1, weld.Parent = base, p, p
+        end
+    end
+    -- Front running lights, grille slats and lower lip.
+    trim(&quot;Lower valance&quot;, V(w*0.74,0.18,0.35), CFrame.new(0,bottom+0.14,-l/2-0.08), graphite)
+    for i = 0, 2 do
+        trim(&quot;Grille slat&quot;, V(w*0.35,0.09,0.12), CFrame.new(0,y-0.25+i*0.19,-l/2-0.11), alloy, Enum.Material.Metal)
+    end
+    for _, side in {-1,1} do
+        trim(&quot;Daylight strip&quot;, V(w*0.22,0.12,0.14),
+            CFrame.new(side*w*0.32,y+0.32,-l/2-0.12)*CFrame.Angles(0,0,side*0.08), warm, Enum.Material.Neon)
+        trim(&quot;Tail light edge&quot;, V(w*0.25,0.14,0.14),
+            CFrame.new(side*w*0.31,y+0.25,l/2+0.11), red, Enum.Material.Neon)
+        trim(&quot;Door pull&quot;, V(0.17,0.19,0.95), CFrame.new(side*(w/2+0.07),y+0.25,l*0.12), alloy, Enum.Material.Metal)
+        trim(&quot;Rocker trim&quot;, V(0.11,0.2,l*0.43), CFrame.new(side*(w/2+0.04),bottom+0.2,0), graphite)
+    end
+    if style == &quot;Coupe&quot; or style == &quot;Racer&quot; or style == &quot;Hyper&quot; then
+        for _, side in {-1,1} do
+            for i = 0, 2 do
+                trim(&quot;Quarter vent&quot;, V(0.1,0.13,0.62),
+                    CFrame.new(side*(w/2+0.08),y-0.1,l*0.25+i*0.7)*CFrame.Angles(0.22,0,0), graphite)
+            end
+        end
+    end
+end
+return Finish
+</ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">MotorWorks</string><ProtectedString name="Source">-- Trinity Motor Works: showroom, dealership license and event operations.
+local Players = game:GetService(&quot;Players&quot;)
+local Storage = game:GetService(&quot;ReplicatedStorage&quot;)
+local Server = game:GetService(&quot;ServerScriptService&quot;)
+local Services = Server:WaitForChild(&quot;Services&quot;)
+local Data = require(Services:WaitForChild(&quot;DataService&quot;))
+local Money = require(Services:WaitForChild(&quot;EconomyService&quot;))
+local XP = require(Services:WaitForChild(&quot;ProgressionService&quot;))
+local Vehicles = require(Services:WaitForChild(&quot;VehicleService&quot;))
+local Events = require(Services:WaitForChild(&quot;GameEvents&quot;))
+local Shared = Storage:WaitForChild(&quot;Shared&quot;)
+local Models = require(Shared:WaitForChild(&quot;CarModels&quot;))
+local Cars = require(Shared:WaitForChild(&quot;VehicleData&quot;))
+local Route = require(script.Parent:WaitForChild(&quot;Routes&quot;))
+local Finish = require(script.Parent:WaitForChild(&quot;VehicleFinish&quot;))
+local channel = Instance.new(&quot;RemoteEvent&quot;)
+channel.Name = &quot;MotorWorksUpdate&quot;
+channel.Parent = Storage
+
+local root = Instance.new(&quot;Folder&quot;)
+root.Name = &quot;TrinityMotorWorks&quot;
+root.Parent = workspace
+local V, C = Vector3.new, Color3.fromRGB
+local started = os.clock()
+local concrete, dark, steel = C(164,158,146), C(42,48,53), C(91,103,110)
+local brick, glass, gold = C(135,73,54), C(104,151,165), C(225,174,81)
+local function box(name, pos, size, color, material, collide)
+    local p = Instance.new(&quot;Part&quot;)
+    p.Name, p.Size, p.CFrame = name, size, CFrame.new(pos)
+    p.Anchored, p.CanCollide, p.CanTouch = true, collide ~= false, false
+    p.Color, p.Material = color, material or Enum.Material.SmoothPlastic
+    p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+    p.Parent = root
+    return p
+end
+local function sign(p, text, face)
+    local gui = Instance.new(&quot;SurfaceGui&quot;)
+    gui.Face = face or Enum.NormalId.Back
+    gui.CanvasSize = Vector2.new(900,180)
+    gui.LightInfluence = 0
+    gui.Parent = p
+    local label = Instance.new(&quot;TextLabel&quot;)
+    label.Size = UDim2.fromScale(1,1)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = C(250,232,193)
+    label.Font, label.TextScaled, label.Text = Enum.Font.GothamBold, true, text
+    label.Parent = gui
+end
+local function prompt(p, action, object, hold, callback)
+    local q = Instance.new(&quot;ProximityPrompt&quot;)
+    q.ActionText, q.ObjectText, q.HoldDuration = action, object, hold or 0
+    q.MaxActivationDistance, q.RequiresLineOfSight = 10, false
+    q.Parent = p
+    q.Triggered:Connect(function(player)
+        local hrp = player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+        if hrp and (hrp.Position-p.Position).Magnitude &lt;= 15 then callback(player) end
+    end)
+    return q
+end
+local function at(x, v, y) return Route.Exchange(x,v,y or 0) end
+-- The lot meets the east service street at the 420 cross street.
+box(&quot;East landscape&quot;, at(545,420,-2.1), V(190,4,400), C(110,137,77), Enum.Material.Grass)
+box(&quot;Motor Works apron&quot;, at(460,420,0.08), V(230,0.42,190), concrete, Enum.Material.Concrete)
+box(&quot;Street entrance&quot;, at(344,420,0.08), V(20,0.4,14), C(57,61,65), Enum.Material.Asphalt)
+box(&quot;Showroom foundation&quot;, at(460,468,0.5), V(75,0.7,43), dark, Enum.Material.Concrete)
+local center = at(460,468,0.85)
+box(&quot;Rear masonry&quot;, center+V(0,7,-20), V(74,14,1), brick, Enum.Material.Brick)
+for _, side in {-1,1} do
+    box(&quot;Masonry end wall&quot;, center+V(side*36.5,7,0), V(1,14,40), brick, Enum.Material.Brick)
+end
+box(&quot;Roof slab&quot;, center+V(0,14.5,0), V(78,1,45), steel, Enum.Material.Metal)
+box(&quot;Roof parapet&quot;, center+V(0,15.4,-21), V(78,1.4,1), brick, Enum.Material.Brick)
+box(&quot;Roof service housing&quot;, center+V(18,16.5,-10), V(14,3,9), dark, Enum.Material.Metal)
+for x = -30,30,10 do
+    if math.abs(x) &gt; 5 then
+        local pane = box(&quot;Storefront glazing&quot;, center+V(x,6.2,20), V(9.2,11.5,0.25), glass, Enum.Material.Glass)
+        pane.Transparency, pane.CanCollide = 0.38, false
+    end
+    box(&quot;Window mullion&quot;, center+V(x-4.8,6.4,20.2), V(0.28,12.8,0.4), steel, Enum.Material.Metal)
+end
+box(&quot;Entry canopy&quot;, center+V(0,11.8,24), V(22,0.65,9), dark, Enum.Material.Metal)
+for _, side in {-1,1} do
+    box(&quot;Canopy column&quot;, center+V(side*9,5.7,27.5), V(0.55,11.4,0.55), steel, Enum.Material.Metal)
+    box(&quot;Canopy footing&quot;, center+V(side*9,0.3,27.5), V(1.6,0.6,1.6), concrete, Enum.Material.Concrete)
+end
+box(&quot;Canopy light&quot;, center+V(0,11.42,25), V(17,0.12,4), C(226,207,168), Enum.Material.SmoothPlastic, false)
+for _, x in {-24,0,24} do
+    local fixture = box(&quot;Ceiling fixture&quot;, center+V(x,13.85,0), V(9,0.15,3), C(240,220,183), Enum.Material.SmoothPlastic, false)
+    local light = Instance.new(&quot;SurfaceLight&quot;)
+    light.Face, light.Brightness, light.Range, light.Shadows = Enum.NormalId.Bottom, 2, 20, false
+    light.Color = C(255,231,194)
+    light.Parent = fixture
+end
+for x = -35,35,10 do
+    box(&quot;Brick pier&quot;, center+V(x,6.8,20.35), V(0.7,13.6,0.65), brick, Enum.Material.Brick)
+end
+for _, v in {342,372,465,496} do
+    local tree = at(563,v,0.3)
+    box(&quot;Planter&quot;, tree+V(0,0.35,0), V(8,0.7,8), brick, Enum.Material.Brick)
+    box(&quot;Tree trunk&quot;, tree+V(0,2.8,0), V(0.9,5,0.9), C(107,78,49), Enum.Material.Wood)
+    for _, offset in {V(0,7,0),V(2.1,6.2,0),V(-2,6.4,1)} do
+        local crown = box(&quot;Oak canopy&quot;, tree+offset, V(5.5,4.5,5.5), C(79,118,60), Enum.Material.Grass, false)
+        crown.Shape = Enum.PartType.Ball
+        crown.CanQuery, crown.CastShadow = false, false
+    end
+end
+local fascia = box(&quot;Motor Works sign&quot;, center+V(0,13.2,21), V(48,2.1,0.6), dark, Enum.Material.Metal)
+sign(fascia, &quot;TRINITY  /  MOTOR WORKS&quot;)
+for x = -3,3,6 do
+    box(&quot;Entrance frame&quot;, center+V(x,4,20.1), V(0.22,8,0.35), steel, Enum.Material.Metal)
+end
+box(&quot;Entry threshold&quot;, center+V(0,0.12,22), V(9,0.24,5), concrete, Enum.Material.Concrete)
+for x = -30,30,10 do
+    box(&quot;Parking line&quot;, at(460+x,392,0.32), V(0.22,0.035,23), C(229,221,193), nil, false)
+end
+-- Display the same original models used by the existing vehicle service.
+local displayIds = {&quot;Sedan&quot;, &quot;Truck&quot;, &quot;Coupe&quot;}
+local stations = {}
+local update
+for i, id in displayIds do
+    local vehicle = Cars.Get(id)
+    local pos = at(425+(i-1)*34,395,0.35)
+    box(&quot;Display pad&quot;, pos+V(0,0.15,0), V(15,0.3,23), steel, Enum.Material.Concrete)
+    local model = Instance.new(&quot;Model&quot;)
+    model.Name = vehicle.Name .. &quot; display&quot;
+    Models.Build(vehicle, model, nil, CFrame.new(pos+V(0,0.32,0)), false)
+    Finish.Apply(model, CFrame.new(pos+V(0,0.32,0)), vehicle)
+    model.Parent = root
+    local plinth = box(&quot;Vehicle placard&quot;, pos+V(9,1.7,0), V(0.5,3,5), dark, Enum.Material.Metal)
+    prompt(plinth, &quot;Inspect&quot;, vehicle.Name, 2, function(player) stations.inspect(player, id) end)
+    local sales = box(&quot;Sales console&quot;, pos+V(9,1.2,5), V(2,2.4,2), steel, Enum.Material.Metal)
+    prompt(sales, &quot;Buy $&quot;..vehicle.Price, vehicle.Name..&quot; · level &quot;..vehicle.RequiredLevel, 1, function(player)
+        local data = Data:GetData(player)
+        if not data then return end
+        if vehicle.RobuxOnly or Vehicles:OwnsVehicle(player,id) then
+            update(player, &quot;This vehicle is already owned or unavailable.&quot;)
+            return
+        end
+        if data.Level &lt; vehicle.RequiredLevel then update(player, &quot;Your level is too low for this vehicle.&quot;) return end
+        if not Money:RemoveCash(player, vehicle.Price, &quot;Buy &quot;..vehicle.Name) then
+            update(player, &quot;Insufficient cash.&quot;) return
+        end
+        if Vehicles:GiveVehicle(player,id) then
+            XP:AddXP(player, math.clamp(math.floor(vehicle.Price/100),20,2000), &quot;Buy &quot;..vehicle.Name)
+            Events.Fire(player,&quot;BuyCar&quot;)
+            update(player, &quot;Vehicle purchased. Open your garage to drive it.&quot;)
+        else
+            Money:AddCash(player, vehicle.Price, &quot;Vehicle purchase refund&quot;)
+            update(player, &quot;Purchase could not be completed. Cash refunded.&quot;)
+        end
+    end)
+end
+-- Apply the same finish to vehicles spawned by the existing garage.
+task.spawn(function()
+    local carsFolder = workspace:WaitForChild(&quot;Cars&quot;)
+    local function finishCar(model)
+        if not model:IsA(&quot;Model&quot;) then return end
+        local id = model.Name:match(&quot;_(%w+)$&quot;)
+        local vehicle = id and Cars.Get(id)
+        local base = model:FindFirstChild(&quot;Base&quot;)
+        if vehicle and base and base:IsA(&quot;BasePart&quot;) then
+            Finish.Apply(model, base.CFrame*CFrame.new(0,-0.35,0), vehicle, base)
+        end
+    end
+    carsFolder.ChildAdded:Connect(finishCar)
+    for _, model in carsFolder:GetChildren() do finishCar(model) end
+end)
+local desk = box(&quot;Operations desk&quot;, center+V(-18,1.5,11), V(8,3,3), dark, Enum.Material.Wood)
+sign(desk, &quot;OPERATIONS&quot;)
+local packageDesk = box(&quot;Planning desk&quot;, center+V(18,1.5,11), V(8,3,3), dark, Enum.Material.Wood)
+sign(packageDesk, &quot;PLANNING&quot;)
+local board = box(&quot;Event board&quot;, center+V(0,2,7), V(7,4,0.7), dark, Enum.Material.Metal)
+sign(board, &quot;EVENT DESK&quot;)
+local terminal = box(&quot;License terminal&quot;, center+V(-29,1.5,-7), V(3,3,3), steel, Enum.Material.Metal)
+sign(terminal, &quot;LICENSE&quot;)
+
+local missions = {
+    Launch = {name=&quot;Showroom Launch&quot;, minutes=18, cash=3900, xp=650,
+        steps={&quot;plan&quot;,&quot;Sedan&quot;,&quot;Truck&quot;,&quot;Coupe&quot;,&quot;Plano&quot;,&quot;finish&quot;}},
+    Fleet = {name=&quot;Fleet Supply Order&quot;, minutes=22, cash=5400, xp=900,
+        steps={&quot;plan&quot;,&quot;Truck&quot;,&quot;Sedan&quot;,&quot;Irving&quot;,&quot;Mesquite&quot;,&quot;finish&quot;}},
+    Meet = {name=&quot;Trinity Car Meet&quot;, minutes=25, cash=6800, xp=1100,
+        steps={&quot;plan&quot;,&quot;Coupe&quot;,&quot;Sedan&quot;,&quot;Arlington&quot;,&quot;Plano&quot;,&quot;finish&quot;}},
+}
+local labels = {plan=&quot;Choose a service package&quot;, Sedan=&quot;Inspect the sedan display&quot;,
+    Truck=&quot;Inspect the pickup display&quot;, Coupe=&quot;Inspect the sports coupe display&quot;,
+    Plano=&quot;Confirm the Plano client&quot;, Irving=&quot;Collect the Irving order&quot;,
+    Mesquite=&quot;Deliver the Mesquite order&quot;, Arlington=&quot;Confirm the Arlington venue&quot;,
+    finish=&quot;Return to the operations desk&quot;}
+local targets = {
+    plan=packageDesk.Position, finish=desk.Position,
+    Sedan=at(425,395,1), Truck=at(459,395,1), Coupe=at(493,395,1),
+    Plano=V(64,1,-1720), Irving=V(-1720,1,-64),
+    Mesquite=V(1720,1,64), Arlington=V(-64,1,1720),
+}
+local function profile(player)
+    local d = Data:GetData(player)
+    if not d then return end
+    d.MotorWorks = d.MotorWorks or {Owned=false, Staff=0, Marketing=0, Balance=0, Last=os.time(), Done={}}
+    local s = d.MotorWorks
+    s.Done = s.Done or {}
+    return s, d
+end
+local function rates(s)
+    local gross = 100 + 25*s.Staff + 35*s.Marketing
+    local cost = 35 + 15*s.Staff + 10*s.Marketing
+    return gross, cost
+end
+local function accrue(s)
+    local now = os.time()
+    if not s.Owned then s.Last = now return end
+    local elapsed = math.clamp(now-(s.Last or now),0,7200)
+    local minutes = math.floor(elapsed/60)
+    if minutes &gt; 0 then
+        local gross, cost = rates(s)
+        s.Balance = math.min(50000, (s.Balance or 0)+minutes*(gross-cost))
+        s.Last = now - (elapsed%60)
+    elseif (s.Last or now) &gt; now then s.Last = now end
+end
+update = function(player, message, view)
+    local s = profile(player)
+    if not s then return end
+    local a = s.Active
+    local m = a and missions[a.Id]
+    local step = m and m.steps[a.Step]
+    local gross, cost = rates(s)
+    channel:FireClient(player, {Message=message, Name=m and m.name, Step=a and a.Step,
+        Total=m and #m.steps, Deadline=a and a.Deadline, Objective=step and labels[step],
+        Target=step and targets[step], View=view,
+        Owned=s.Owned, Balance=s.Balance, Gross=gross, Cost=cost, Staff=s.Staff, Marketing=s.Marketing})
+end
+local function advance(player, id)
+    local s = profile(player)
+    local a = s and s.Active
+    local m = a and missions[a.Id]
+    if not m then return end
+    if os.time() &gt;= a.Deadline then
+        s.Active = nil
+        update(player, &quot;Event expired. Start again at the event board.&quot;)
+        return
+    end
+    if m.steps[a.Step] ~= id then update(player, &quot;Current task: &quot;..(labels[m.steps[a.Step]] or &quot;Return to board&quot;)) return end
+    if id == &quot;finish&quot; then
+        local reward = math.floor(m.cash*(a.Package == &quot;Premium&quot; and 1.25 or 1))
+        s.Done[a.Id] = os.time()
+        s.Active = nil
+        Money:AddCash(player, reward, m.name)
+        XP:AddXP(player, m.xp, m.name)
+        update(player, &quot;Event complete. Paid $&quot;..reward..&quot;.&quot;)
+    else
+        a.Step += 1
+        update(player, &quot;Task complete.&quot;)
+    end
+end
+stations.inspect = function(player, id) advance(player,id) end
+local function near(player, part)
+    local hrp = player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+    return hrp and (hrp.Position-part.Position).Magnitude &lt;= 15
+end
+local function startEvent(player, id)
+    local s = profile(player)
+    local m = missions[id]
+    if not s or not m or not near(player,board) then return end
+    if s.Active and os.time() &gt;= s.Active.Deadline then s.Active = nil end
+    if s.Active then update(player, &quot;Finish or cancel your current event first.&quot;) return end
+    if os.time()-(s.Done[id] or 0) &lt; 600 then update(player, &quot;This event has a 10 minute cooldown.&quot;) return end
+    s.Active = {Id=id, Step=1, Deadline=os.time()+m.minutes*60}
+    update(player, &quot;Event started. Visit the planning desk.&quot;)
+end
+local function choosePackage(player, package)
+    if not near(player,packageDesk) then return end
+    local s = profile(player)
+    local a = s and s.Active
+    local m = a and missions[a.Id]
+    if not m or m.steps[a.Step] ~= &quot;plan&quot; then update(player, &quot;Start an event first.&quot;) return end
+    if os.time() &gt;= a.Deadline then advance(player,&quot;plan&quot;) return end
+    local price = if package == &quot;Premium&quot; then 500 else 150
+    if not Money:RemoveCash(player, price, package..&quot; event package&quot;) then update(player, &quot;Insufficient cash.&quot;) return end
+    a.Package = package
+    advance(player,&quot;plan&quot;)
+end
+prompt(packageDesk, &quot;Choose package&quot;, &quot;Event planning&quot;, 0.5, function(player) update(player,nil,&quot;Plan&quot;) end)
+prompt(desk, &quot;Close event&quot;, &quot;Operations&quot;, 1, function(player) advance(player,&quot;finish&quot;) end)
+prompt(terminal, &quot;Business ledger&quot;, &quot;Motor Works license&quot;, 0.5, function(player)
+    local s = profile(player)
+    if not s then return end
+    if not s.Owned then
+        if not Money:RemoveCash(player, 4500, &quot;Motor Works license&quot;) then update(player, &quot;License costs $4,500.&quot;) return end
+        s.Owned, s.Last = true, os.time()
+        XP:AddXP(player, 100, &quot;Motor Works license&quot;)
+        update(player, &quot;License purchased. Collect here and upgrade at the desks.&quot;)
+    else
+        accrue(s)
+        if s.Balance &gt; 0 and Money:AddCash(player, s.Balance, &quot;Motor Works profit&quot;) then
+            s.Balance = 0
+            update(player, &quot;Net profit collected.&quot;)
+        else update(player, &quot;No profit ready yet.&quot;) end
+    end
+end)
+for _, kind in {&quot;Staff&quot;,&quot;Marketing&quot;} do
+    local p = box(kind..&quot; office&quot;, center+V(kind == &quot;Staff&quot; and -28 or -20,1.5,-10), V(4,3,4), steel, Enum.Material.Metal)
+    sign(p, kind:upper())
+    prompt(p, &quot;Upgrade $1,800&quot;, kind..&quot; · max 3&quot;, 1, function(player)
+        local s = profile(player)
+        if not s then return end
+        if not s.Owned then update(player, &quot;Buy the license at the terminal first.&quot;) return end
+        if s[kind] &gt;= 3 then update(player, &quot;Upgrade is already at level 3.&quot;) return end
+        accrue(s)
+        if not Money:RemoveCash(player, 1800, kind..&quot; upgrade&quot;) then update(player, &quot;Insufficient cash.&quot;) return end
+        s[kind] += 1
+        update(player, kind..&quot; upgraded. New rates apply from now.&quot;)
+    end)
+end
+local remoteStops = {Plano=V(64,0,-1720), Irving=V(-1720,0,-64),
+    Mesquite=V(1720,0,64), Arlington=V(-64,0,1720)}
+for name, pos in remoteStops do
+    local stand = box(name..&quot; client desk&quot;, pos+V(0,1.5,0), V(4,3,3), dark, Enum.Material.Metal)
+    sign(stand, name:upper())
+    prompt(stand, &quot;Confirm order&quot;, name..&quot; event desk&quot;, 3, function(player) advance(player,name) end)
+end
+prompt(board, &quot;Review events&quot;, &quot;Motor Works&quot;, 0, function(player) update(player,nil,&quot;Board&quot;) end)
+channel.OnServerEvent:Connect(function(player, action)
+    if action == &quot;Sync&quot; then update(player)
+    elseif action == &quot;StartLaunch&quot; then startEvent(player,&quot;Launch&quot;)
+    elseif action == &quot;StartFleet&quot; then startEvent(player,&quot;Fleet&quot;)
+    elseif action == &quot;StartMeet&quot; then startEvent(player,&quot;Meet&quot;)
+    elseif action == &quot;Standard&quot; or action == &quot;Premium&quot; then choosePackage(player,action)
+    elseif action == &quot;Cancel&quot; then
+        local s = profile(player)
+        if s and s.Active then s.Active = nil update(player, &quot;Event cancelled. Package costs are not refunded.&quot;) end
+    end
+end)
+Data:OnPlayerLoaded(function(player)
+    local s = profile(player)
+    if s then accrue(s) update(player) end
+end)
+print(string.format(&quot;[MotorWorks] Built %d descendants in %.2fs&quot;, #root:GetDescendants(), os.clock()-started))
+</ProtectedString><bool name="Disabled">false</bool></Properties></Item><Item class="Script"><Properties><string name="Name">StudioChecks</string><ProtectedString name="Source">-- Studio-only test navigation and server measurements. Never runs in live servers.
+local Run = game:GetService(&quot;RunService&quot;)
+if not Run:IsStudio() then return end
+local Players = game:GetService(&quot;Players&quot;)
+local Stats = game:GetService(&quot;Stats&quot;)
+local places = {
+    motor = Vector3.new(545, 5, -4240),
+    board = Vector3.new(545, 5, -4257),
+    plan = Vector3.new(563, 5, -4257),
+    license = Vector3.new(516, 5, -4271),
+    finish = Vector3.new(527, 5, -4257),
+    sedan = Vector3.new(519, 5, -4195),
+    truck = Vector3.new(553, 5, -4195),
+    coupe = Vector3.new(587, 5, -4195),
+    plano = Vector3.new(64, 5, -1720),
+    irving = Vector3.new(-1720, 5, -64),
+    mesquite = Vector3.new(1720, 5, 64),
+    arlington = Vector3.new(-64, 5, 1720),
+}
+local function hook(player)
+    player.Chatted:Connect(function(message)
+        if message:lower() == &quot;/motorcheck instant&quot; then
+            local root = workspace:FindFirstChild(&quot;TrinityMotorWorks&quot;)
+            if root then
+                for _, item in root:GetDescendants() do
+                    if item:IsA(&quot;ProximityPrompt&quot;) then item.HoldDuration = 0 end
+                end
+                print(&quot;[MotorWorks test] Instant prompts enabled for this Studio session&quot;)
+            end
+            return
+        end
+        local destination = message:lower():match(&quot;^/motorcheck%s+(%w+)$&quot;)
+        local point = destination and places[destination]
+        if point and player.Character then
+            player.Character:PivotTo(CFrame.new(point))
+            print(&quot;[MotorWorks test] Moved test player to &quot;..destination)
+        end
+    end)
+end
+Players.PlayerAdded:Connect(hook)
+for _, p in Players:GetPlayers() do hook(p) end
+task.delay(15, function()
+    local root = workspace:FindFirstChild(&quot;TrinityMotorWorks&quot;)
+    local count = root and #root:GetDescendants() or 0
+    local ok, memory = pcall(function() return Stats:GetTotalMemoryUsageMb() end)
+    print(string.format(&quot;[MotorWorks test] Showroom descendants %d; server memory %s MB&quot;,
+        count, ok and string.format(&quot;%.1f&quot;,memory) or &quot;unavailable&quot;))
+end)
+</ProtectedString><bool name="Disabled">false</bool></Properties></Item></Item></roblox>
