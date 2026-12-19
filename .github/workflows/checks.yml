@@ -1,0 +1,28 @@
+name: Repository checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned verification tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory .local-tools | Out-Null
+          curl.exe -fsSL https://github.com/luau-lang/luau/releases/download/0.748/luau-windows.zip -o .local-tools/luau.zip
+          curl.exe -fsSL https://github.com/rojo-rbx/rojo/releases/download/v7.7.1/rojo-7.7.1-windows-x86_64.zip -o .local-tools/rojo.zip
+          Expand-Archive .local-tools/luau.zip .local-tools/luau
+          Expand-Archive .local-tools/rojo.zip .local-tools/rojo
+      - name: Extract archive, verify placement, and compile Luau
+        shell: pwsh
+        run: ./tools/check.ps1
