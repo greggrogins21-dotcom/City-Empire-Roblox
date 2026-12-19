@@ -28,6 +28,8 @@ local CONTROLLER_ORDER = {
 	"TrafficController",
 	"PedestrianController",
 	"CareerController",
+	"MapController",
+	"OnboardingController",
 }
 
 local controllers = {}

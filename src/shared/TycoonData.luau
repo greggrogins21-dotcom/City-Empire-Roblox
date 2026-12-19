@@ -135,4 +135,12 @@ function TycoonData.RegisterHours(tycoon)
 	return hours
 end
 
+function TycoonData.OfflineCredit(tycoon, income, away, registerCapSeconds)
+	if not (away >= TycoonData.OfflineMinSeconds and income > 0) then
+		return 0
+	end
+	local cap = income * registerCapSeconds * TycoonData.RegisterHours(tycoon)
+	return math.floor(math.min(income * away * TycoonData.OfflineRate, math.max(0, cap - tycoon.Register)))
+end
+
 return TycoonData

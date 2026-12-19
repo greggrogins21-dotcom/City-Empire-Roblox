@@ -52,11 +52,12 @@ local functions: { [string]: Contract } = {
 		actions = { Info = {}, HireWorker = { id }, HireManager = { id }, BuyUpgrade = { id }, Franchise = {} },
 	},
 	SideQuestAction = { limit = 10, actions = { Accept = { id }, Quit = {}, State = {} } },
-	PropertyAction = { limit = 12, actions = { List = {}, Buy = { id }, Collect = { id }, Upgrade = { id } } },
+	PropertyAction = { limit = 12, actions = { List = {}, Locations = {}, Buy = { id }, Collect = { id }, Upgrade = { id } } },
 	CareerAction = {
 		limit = 12,
 		actions = { Board = {}, Apply = { id }, Resign = {}, Start = {}, Cancel = {}, Work = {}, CollectPay = {} },
 	},
+	OnboardingAction = { limit = 6, actions = { Skip = {}, Resume = {}, MapUsed = {} } },
 	HomeAction = {
 		limit = 12,
 		actions = {

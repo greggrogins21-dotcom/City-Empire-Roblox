@@ -69,10 +69,21 @@ local function buildATM(position)
 end
 
 -- Server-side check: is this player's character actually standing near an ATM?
-local function isNearATM(player)
+local function canBank(player)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root then
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or humanoid.Health <= 0 or humanoid.SeatPart then
+		return false
+	end
+	if player:GetAttribute("Interior") == "Bank" then
+		for _, teller in CollectionService:GetTagged(Config.Bank.TellerTag) do
+			if teller:IsA("BasePart") and teller:IsDescendantOf(workspace)
+				and (teller.Position - root.Position).Magnitude <= Config.Bank.TellerUseDistance
+			then
+				return true
+			end
+		end
 		return false
 	end
 	for _, atm in CollectionService:GetTagged(ATM_TAG) do
@@ -110,7 +121,7 @@ function BankService:Start()
 	-- Client asks to deposit or withdraw. Everything is checked here on the server.
 	RemoteService:SetFunction("BankTransaction", function(player, action, amount)
 		-- At an ATM, or at a teller window inside the bank
-		if not isNearATM(player) and player:GetAttribute("Interior") ~= "Bank" then
+		if not canBank(player) then
 			return false, "You need to be standing at an ATM or a bank teller."
 		end
 		if action == "Deposit" then

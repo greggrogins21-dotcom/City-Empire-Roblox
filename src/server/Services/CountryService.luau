@@ -361,16 +361,16 @@ local function chore(target, actionText, objectText, opts)
 			RemoteService:FireClient(player, "Notify", string.format("Already done here. Try again in %d min.", left))
 			return
 		end
-		if opts.Cost and opts.Cost > 0 then
-			if not EconomyService:RemoveCash(player, opts.Cost, objectText) then
-				RemoteService:FireClient(player, "Notify", "You need " .. Format.Money(opts.Cost) .. " cash.")
+		local cost, pay = opts.Cost or 0, opts.Pay or 0
+		if cost > 0 or pay > 0 then
+			local exchanged, reason = EconomyService:ExchangeCash(player, cost, pay, objectText, "country_activity")
+			if not exchanged then
+				RemoteService:FireClient(player, "Notify", if reason == "insufficient_funds"
+					then "You need " .. Format.Money(cost) .. " cash." else "There isn't room in your wallet for this activity.")
 				return
 			end
 		end
 		times[key] = now
-		if opts.Pay and opts.Pay > 0 then
-			EconomyService:AddCash(player, opts.Pay, objectText)
-		end
 		if opts.XP then
 			ProgressionService:AddXP(player, opts.XP, objectText)
 		end

@@ -37,6 +37,7 @@ Remotes.Events = {
 	"OpenProperty", -- server -> client: (propertyId) open the city property menu
 	"OpenFurniture", -- server -> client: (spotIndex) open the furniture menu for an empty spot
 	"CareerUpdated", -- server -> client: career board and current shift
+	"OnboardingUpdated", -- server -> client: tutorial progress
 }
 
 -- RemoteFunctions: client asks, server answers
@@ -52,6 +53,7 @@ Remotes.Functions = {
 	"PropertyAction", -- client -> server: ("List" | "Buy" | "Collect" | "Upgrade", propertyId) returns (success, result)
 	"HomeAction", -- client -> server: ("List" | "BuyHome" | "MoveIn" | "GoHome" | "Furnish", a, b) returns (success, result)
 	"CareerAction", -- client -> server: career board and work shift requests
+	"OnboardingAction", -- client -> server: pause, resume or acknowledge using the map
 }
 
 local function getRemote(name)

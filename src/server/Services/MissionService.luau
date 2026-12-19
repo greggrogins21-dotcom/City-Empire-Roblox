@@ -321,6 +321,7 @@ end
 ----------------------------------------------------------------------
 local function startMission(player, data, id)
 	data.Missions.Active = { Id = id, Step = 1, Progress = 0, Collected = {} }
+	GameEvents.Fire(player, "MissionAccepted")
 	print(string.format("[MissionService] %s started %s", player.Name, id))
 	notify(player, "Mission started: " .. MISSIONS[id].Title)
 	push(player)
@@ -523,6 +524,7 @@ function MissionService:Start()
 			end
 			pendingJobs[player][npcId] = nil
 			data.Missions.Active = { Id = JOB_ID, Step = 1, Progress = 0, Collected = {}, Job = pending.Job }
+			GameEvents.Fire(player, "MissionAccepted")
 			notify(player, "Contract started: " .. pending.Job.Title)
 			push(player)
 			return true, "Contract accepted!"

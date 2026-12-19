@@ -176,6 +176,20 @@ local function handle(player, action, id)
 	if action == "List" then
 		return true, listFor(player)
 	end
+	if action == "Locations" then
+		local locations = {}
+		for _, property in PropertyData.List do
+			local sign = signs[property.Id]
+			if sign and sign.Parent then
+				table.insert(locations, {
+					Name = property.ShownAs or property.Store,
+					Position = sign.Position,
+					Owned = owned[property.Id] ~= nil,
+				})
+			end
+		end
+		return true, locations
+	end
 	local now = os.clock()
 	if lastAction[player] and now - lastAction[player] < 0.5 then
 		return false, "Slow down a little."

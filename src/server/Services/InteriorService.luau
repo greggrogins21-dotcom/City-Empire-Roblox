@@ -416,6 +416,7 @@ BUILD.Bank = function()
 		local window = P("TellerWindow", Vector3.new(4, 1.2, 0.3), Vector3.new(x, 10, 10.8), Color3.fromRGB(30, 50, 80))
 		textSign(window, Enum.NormalId.Front, "TELLER " .. (i + 2), Color3.fromRGB(240, 200, 90))
 		local spot = P("TellerSpot", Vector3.new(3, 0.2, 2), Vector3.new(x, 0.1, 7.5), Color3.fromRGB(240, 200, 90), Enum.Material.Metal)
+		game:GetService("CollectionService"):AddTag(spot, Config.Bank.TellerTag)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Bank with Teller"
 		prompt.ObjectText = "Deposit / Withdraw"

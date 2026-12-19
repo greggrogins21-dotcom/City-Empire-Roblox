@@ -71,7 +71,11 @@ function RemoteService:Init()
 		events[name] = getOrCreate(folder, "RemoteEvent", name)
 	end
 	for _, name in Remotes.Functions do
-		functions[name] = getOrCreate(folder, "RemoteFunction", name)
+		local remote = getOrCreate(folder, "RemoteFunction", name)
+		remote.OnServerInvoke = function()
+			return false, "This service is unavailable for this session.", "unavailable"
+		end
+		functions[name] = remote
 	end
 
 	Players.PlayerRemoving:Connect(function(player)

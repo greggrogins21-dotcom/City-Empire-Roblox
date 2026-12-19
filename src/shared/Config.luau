@@ -20,6 +20,8 @@ Config.Economy = table.freeze({
 -- Banking / ATM settings
 Config.Bank = table.freeze({
 	ATMUseDistance = 12, -- how close (studs) a player must stand to an ATM to use it
+	TellerTag = "BankTeller",
+	TellerUseDistance = 10,
 	ATMPositions = table.freeze({
 		Vector3.new(-25, 0.6, 22), -- City Plaza, left of spawn
 		Vector3.new(25, 0.6, 22), -- City Plaza, right of spawn

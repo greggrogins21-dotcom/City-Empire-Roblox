@@ -28,4 +28,10 @@ Receipt behavior follows Roblox's [MarketplaceService documentation](https://cre
 
 CareerData defines the six jobs, qualifications, sites, shift tasks and promotion thresholds. CareerService owns shift progress and payout, and stores employment and career XP in the existing player profile. The unemployment benefit still uses `Job`. Fixed-route jobs require a player to be near the current task on foot. Ranch and civic shifts accept distinct validated CountryService chore prompts. Completing a shift grants career and player XP and advances the First Shift story objective. Employment, promotions and cooldowns survive reconnect. Active shifts are scoped to the current server session.
 
+## Navigation and onboarding
+
+The map projects CityLayout and TownData, receives mission and shift targets from their existing state events, and fetches property signs from the server when opened. City waypoints follow the shared road grid. Outlying targets display straight-line distance. Map selection is client-side. Its server acknowledgement advances only the last onboarding step.
+
+Tutorial progress is monotonic and persisted with the player's skipped state. Contact interactions, mission acceptance, a successful deposit, and observed plot distance feed the tutorial alongside existing ownership, career and shift records.
+
 See [the build and sync workflow](../../README.md) and [baseline inventory](../audit/BASELINE.md). Rojo project and sync flags follow its [project format](https://rojo.space/docs/v7/project-format/) and [sync rules](https://rojo.space/docs/v7/sync-details/).

@@ -54,6 +54,7 @@ function ProfileSchema.load(record: any, defaults: Defaults): (Data?, string?)
 		Reputation = 0,
 		Job = "",
 		Careers = {},
+		Onboarding = { Step = 1, Skipped = false, Evidence = {} },
 		Properties = {},
 		Businesses = {},
 		Vehicles = {},

@@ -55,7 +55,8 @@ local function getBusinessData(player)
 	end
 	local businesses = data.Businesses
 	businesses.Owned = businesses.Owned or {}
-	businesses.Register = tonumber(businesses.Register) or 0
+	local register = tonumber(businesses.Register)
+	businesses.Register = if register and register >= 0 and register < math.huge then register else 0
 	businesses.Staff = businesses.Staff or {}
 	businesses.Upgrades = businesses.Upgrades or {}
 	businesses.Franchises = math.clamp(math.floor(tonumber(businesses.Franchises) or 0), 0, TycoonData.MaxFranchises)
@@ -890,19 +891,16 @@ local function onPlotClaimed(player, plot)
 	if last then
 		local away = os.time() - last
 		local income = incomeOf(player, businesses)
-		local cap = income * TYCOON.RegisterCapSeconds * TycoonData.RegisterHours(businesses)
-		if away >= TycoonData.OfflineMinSeconds and income > 0 and businesses.Register < cap then
-			local earned = math.floor(math.min(income * away * TycoonData.OfflineRate, cap - businesses.Register))
-			if earned > 0 then
-				businesses.Register += earned
-				task.delay(6, function()
-					if player.Parent == Players then
-						local hours = math.floor(away / 3600)
-						local minutes = math.floor((away % 3600) / 60)
-						notify(player, string.format("Welcome back! While you were away (%dh %dm) your businesses earned %s. Collect it at your register!", hours, minutes, Format.Money(earned)))
-					end
-				end)
-			end
+		local earned = TycoonData.OfflineCredit(businesses, income, away, TYCOON.RegisterCapSeconds)
+		if earned > 0 then
+			businesses.Register += earned
+			task.delay(6, function()
+				if player.Parent == Players then
+					local hours = math.floor(away / 3600)
+					local minutes = math.floor((away % 3600) / 60)
+					notify(player, string.format("Welcome back! While you were away (%dh %dm) your businesses earned %s. Collect it at your register!", hours, minutes, Format.Money(earned)))
+				end
+			end)
 		end
 	end
 	businesses.LastOnline = os.time()

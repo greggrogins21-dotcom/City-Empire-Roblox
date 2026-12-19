@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local startup = os.clock()
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local ServicesFolder = ServerScriptService:WaitForChild("Services")
@@ -39,6 +40,7 @@ local SERVICE_ORDER = {
 	"NPCService",
 	"MissionService",
 	"CareerService",
+	"OnboardingService",
 }
 
 -- These dependencies must have completed the same lifecycle phase.
@@ -71,6 +73,7 @@ local dependencies = {
 	DevService = { "BusinessService", "HomeService", "WeaponService", "WeatherService" },
 	MissionService = { "NPCService", "EconomyService", "ProgressionService" },
 	CareerService = { "CountryService", "EconomyService", "ProgressionService" },
+	OnboardingService = { "CareerService", "MissionService", "PlotService" },
 }
 local critical = {
 	RemoteService = true, PlayerService = true, DataService = true, MapService = true,
@@ -133,6 +136,7 @@ end
 
 runPhase("Init", initialized)
 runPhase("Start", started, initialized)
+ReplicatedStorage:SetAttribute("ServerStartupSeconds", os.clock() - startup)
 ReplicatedStorage:SetAttribute("ServerReady", true)
 local count = 0
 for _ in started do
