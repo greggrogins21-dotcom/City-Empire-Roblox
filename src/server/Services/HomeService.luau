@@ -45,6 +45,9 @@ local function homesOf(player)
 	data.Homes = data.Homes or {}
 	local homes = data.Homes
 	homes.Owned = homes.Owned or {}
+	if data.Unlocks.Mansion == true then
+		homes.Owned.Mansion = true
+	end
 	homes.Furniture = homes.Furniture or {}
 	homes.Storage = homes.Storage or {}
 	return homes, data

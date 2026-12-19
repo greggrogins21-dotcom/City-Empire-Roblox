@@ -16,4 +16,12 @@ Version 2 reconciles missing fields and retains gameplay fields owned by other s
 
 The design follows Roblox's [player data and purchasing guidance](https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing) and [DataStore best practices](https://create.roblox.com/docs/cloud-services/data-stores/best-practices).
 
+## Economy and purchase receipts
+
+The economy applies exact whole amounts and reports rejected transfers before either balance changes. A property upgrade checks the cost and accrued income in one balance operation. Balance notifications run after the synchronous mutation. The server records user ID, category, reason and both deltas.
+
+The receipt handler stages the entitlement, currency, and receipt marker in one profile operation. It acknowledges a receipt only after a fenced save confirms the profile snapshot. Receipts that are already recorded still require a confirmed save because the marker may have been staged by another callback before a successful write. Existing receipt IDs remain recognized, and new receipt IDs are retained without eviction. Monitor the per-profile DataStore payload budget before any live enablement. Distinct repeat receipts for a one-time product stay pending for operator resolution. Product and pass IDs remain zero and client purchase prompts are disabled.
+
+Receipt behavior follows Roblox's [MarketplaceService documentation](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService).
+
 See [the build and sync workflow](../../README.md) and [baseline inventory](../audit/BASELINE.md). Rojo project and sync flags follow its [project format](https://rojo.space/docs/v7/project-format/) and [sync rules](https://rojo.space/docs/v7/sync-details/).

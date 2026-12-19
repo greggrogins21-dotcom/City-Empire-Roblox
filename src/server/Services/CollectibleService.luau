@@ -59,14 +59,16 @@ local function collect(player, index)
 		return
 	end
 
+	local count = countOf(tokens) + 1
+	local bonus = if count % SETTINGS.MilestoneEvery == 0 then SETTINGS.MilestoneCash else 0
+	if not EconomyService:AddCash(player, SETTINGS.CashEach + bonus, "Lone Star Token") then
+		return
+	end
 	tokens[key] = true
-	local count = countOf(tokens)
-	EconomyService:AddCash(player, SETTINGS.CashEach, "Lone Star Token")
 	ProgressionService:AddXP(player, SETTINGS.XPEach, "Lone Star Token")
 	local message = string.format("Lone Star Token %d/%d!  +%s", count, #CollectibleData.Positions, Format.Money(SETTINGS.CashEach))
-	if count % SETTINGS.MilestoneEvery == 0 then
-		EconomyService:AddCash(player, SETTINGS.MilestoneCash, "Token milestone")
-		message ..= string.format("   MILESTONE BONUS +%s!", Format.Money(SETTINGS.MilestoneCash))
+	if bonus > 0 then
+		message ..= string.format("   MILESTONE BONUS +%s!", Format.Money(bonus))
 	end
 	if count == #CollectibleData.Positions then
 		message = "YOU FOUND EVERY LONE STAR TOKEN IN DALLAS! Legend."

@@ -1,8 +1,3 @@
--- EconomyService
--- Location: ServerScriptService > Services > EconomyService (ModuleScript)
--- The ONLY code allowed to change a player's Cash or Bank.
--- Every change is validated, logged with a reason, and sent to the player's screen.
-
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,26 +7,11 @@ local Format = require(Shared:WaitForChild("Format"))
 local RemoteService = require(script.Parent:WaitForChild("RemoteService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 
+local infrastructure = script.Parent.Parent:WaitForChild("Infrastructure")
+local Money = require(infrastructure:WaitForChild("Money"))
+
 local EconomyService = {}
-
--- Makes sure an amount is a real, positive whole number.
--- Returns the cleaned number, or nil if it's not acceptable.
--- (Exploiters may send things like -500, 0/0 (NaN), or huge numbers.)
-function EconomyService.CleanAmount(amount)
-	if typeof(amount) ~= "number" then
-		return nil
-	end
-	if amount ~= amount or amount == math.huge or amount == -math.huge then
-		return nil -- NaN or infinity
-	end
-	amount = math.floor(amount)
-	if amount <= 0 or amount > Config.Economy.MaxMoney then
-		return nil
-	end
-	return amount
-end
-
-local cleanAmount = EconomyService.CleanAmount
+local LIMIT = Config.Economy.MaxMoney
 
 -- Sends the latest balances to the player's screen and the player list
 local function pushMoney(player, data)
@@ -43,13 +23,6 @@ local function pushMoney(player, data)
 	RemoteService:FireClient(player, "MoneyChanged", data.Cash, data.Bank)
 end
 
-local function log(player, change, reason)
-	print(string.format("[EconomyService] %s %s (%s)", player.Name, change, reason or "no reason"))
-end
-
-----------------------------------------------------------------------
--- Public API (server only)
-----------------------------------------------------------------------
 function EconomyService:GetCash(player)
 	local data = DataService:GetData(player)
 	return if data then data.Cash else 0
@@ -60,71 +33,74 @@ function EconomyService:GetBank(player)
 	return if data then data.Bank else 0
 end
 
--- Gives a player cash. reason is a short label like "Salary" for the log.
+local function record(player, category, reason, cashDelta, bankDelta)
+	print(string.format("[EconomyService] user=%d category=%s reason=%q cash_delta=%d bank_delta=%d",
+		player.UserId, category, reason, cashDelta, bankDelta))
+end
+
+function EconomyService:Sync(player)
+	local data = DataService:GetData(player)
+	if data then
+		pushMoney(player, data)
+	end
+end
+
+-- Checks the debit before applying any payout, then applies both amounts together.
+function EconomyService:ExchangeCash(player, debit, credit, reason, category)
+	local data = DataService:GetData(player)
+	if not data then
+		return false, "profile_unavailable"
+	end
+	local ok, code = Money.cash(data, debit, credit, LIMIT)
+	if ok then
+		record(player, category, reason or category, credit - debit, 0)
+		task.defer(self.Sync, self, player)
+	end
+	return ok, code
+end
+
 function EconomyService:AddCash(player, amount, reason)
-	local data = DataService:GetData(player)
-	amount = cleanAmount(amount)
-	if not data or not amount then
-		return false
+	local value = Money.amount(amount, LIMIT)
+	if not value then
+		return false, "invalid_amount"
 	end
-	data.Cash = math.min(data.Cash + amount, Config.Economy.MaxMoney)
-	data.Stats.TotalEarned += amount
-	log(player, "+" .. Format.Money(amount), reason)
-	pushMoney(player, data)
-	return true
+	return self:ExchangeCash(player, 0, value, reason, "credit")
 end
 
--- Takes cash from a player. Fails (returns false) if they can't afford it.
 function EconomyService:RemoveCash(player, amount, reason)
-	local data = DataService:GetData(player)
-	amount = cleanAmount(amount)
-	if not data or not amount or data.Cash < amount then
-		return false
+	local value = Money.amount(amount, LIMIT)
+	if not value then
+		return false, "invalid_amount"
 	end
-	data.Cash -= amount
-	log(player, "-" .. Format.Money(amount), reason)
-	pushMoney(player, data)
-	return true
+	return self:ExchangeCash(player, value, 0, reason, "debit")
 end
 
--- Moves money from Cash to Bank. Returns (success, message for the player).
+local function transfer(player, amount, deposit)
+	local data = DataService:GetData(player)
+	if not data then
+		return false, "Your save hasn't loaded yet."
+	end
+	local ok, code = Money.transfer(data, amount, deposit, LIMIT)
+	if not ok then
+		if code == "balance_limit" then
+			return false, if deposit then "Your bank balance would exceed its limit." else "Your cash balance would exceed its limit."
+		elseif code == "insufficient_funds" then
+			return false, if deposit then "You don't have that much cash." else "You don't have that much in the bank."
+		end
+		return false, "Enter a valid whole amount."
+	end
+	local cashDelta = if deposit then -amount else amount
+	record(player, if deposit then "deposit" else "withdrawal", "ATM", cashDelta, -cashDelta)
+	task.defer(EconomyService.Sync, EconomyService, player)
+	return true, (if deposit then "Deposited " else "Withdrew ") .. Format.Money(amount)
+end
+
 function EconomyService:Deposit(player, amount)
-	local data = DataService:GetData(player)
-	amount = cleanAmount(amount)
-	if not data then
-		return false, "Your save hasn't loaded yet."
-	end
-	if not amount then
-		return false, "Enter a valid amount."
-	end
-	if data.Cash < amount then
-		return false, "You don't have that much cash."
-	end
-	data.Cash -= amount
-	data.Bank = math.min(data.Bank + amount, Config.Economy.MaxMoney)
-	log(player, "deposited " .. Format.Money(amount), "ATM")
-	pushMoney(player, data)
-	return true, "Deposited " .. Format.Money(amount)
+	return transfer(player, amount, true)
 end
 
--- Moves money from Bank to Cash. Returns (success, message for the player).
 function EconomyService:Withdraw(player, amount)
-	local data = DataService:GetData(player)
-	amount = cleanAmount(amount)
-	if not data then
-		return false, "Your save hasn't loaded yet."
-	end
-	if not amount then
-		return false, "Enter a valid amount."
-	end
-	if data.Bank < amount then
-		return false, "You don't have that much in the bank."
-	end
-	data.Bank -= amount
-	data.Cash = math.min(data.Cash + amount, Config.Economy.MaxMoney)
-	log(player, "withdrew " .. Format.Money(amount), "ATM")
-	pushMoney(player, data)
-	return true, "Withdrew " .. Format.Money(amount)
+	return transfer(player, amount, false)
 end
 
 ----------------------------------------------------------------------

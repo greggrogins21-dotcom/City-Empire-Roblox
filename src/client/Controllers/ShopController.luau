@@ -30,7 +30,7 @@ local function fill()
 			panel:AddRow(pass.Name, pass.Description, "OWNED", PURPLE, nil)
 		else
 			panel:AddRow(pass.Name, pass.Description, "R$ " .. pass.SuggestedRobux, PURPLE, function()
-				if pass.PassId == 0 then
+				if not ShopData.PurchasesEnabled or pass.PassId == 0 then
 					panel:SetStatus("Coming soon!")
 					return
 				end
@@ -39,8 +39,12 @@ local function fill()
 		end
 	end
 	for _, product in ShopData.Products do
+		if product.OneTime and player:GetAttribute("Bought_" .. product.Key) == true then
+			panel:AddRow(product.Name, product.Description, "OWNED", GOLD, nil)
+			continue
+		end
 		panel:AddRow(product.Name, product.Description, "R$ " .. product.SuggestedRobux, GOLD, function()
-			if product.ProductId == 0 then
+			if not ShopData.PurchasesEnabled or product.ProductId == 0 then
 				panel:SetStatus("Coming soon!")
 				return
 			end

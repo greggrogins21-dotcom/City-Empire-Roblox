@@ -11,6 +11,7 @@
 -- Price shown in the shop is only a label: the real price is whatever you set on the website.
 
 local ShopData = {}
+ShopData.PurchasesEnabled = false
 
 ShopData.Products = {
 	{

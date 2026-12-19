@@ -128,9 +128,11 @@ local function sell(player, trader, itemId)
 	end
 	local total = price * amount
 	local profit = total - (hustle.Paid[itemId] or price) * amount
+	if not EconomyService:AddCash(player, total, "Hustle: sell " .. item.Name) then
+		return false, "Make room in your wallet before selling."
+	end
 	hustle.Items[itemId] = nil
 	hustle.Paid[itemId] = nil
-	EconomyService:AddCash(player, total, "Hustle: sell " .. item.Name)
 	ProgressionService:AddXP(player, math.clamp(math.floor(total / 60), 5, 800), "Hustle sale")
 	if profit > 0 then
 		hustle.Profit += profit

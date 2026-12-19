@@ -229,13 +229,13 @@ local function handle(player, action, id)
 			return false, "Already max level."
 		end
 		local cost = PropertyData.UpgradeCost(property, level)
-		if not EconomyService:RemoveCash(player, cost, "Upgrade " .. storeName) then
-			return false, "You need " .. Format.Money(cost) .. "."
-		end
-		-- Pay out what the till holds at the old rate first
 		local amount = tillOf(property, entry)
-		if amount > 0 then
-			EconomyService:AddCash(player, amount, "Property income")
+		local paid, reason = EconomyService:ExchangeCash(player, cost, amount, "Upgrade " .. storeName, "property_upgrade")
+		if not paid then
+			if reason == "balance_limit" then
+				return false, "Make room in your wallet for the property income before upgrading."
+			end
+			return false, "You need " .. Format.Money(cost) .. "."
 		end
 		entry.Last = os.time()
 		entry.Level = level + 1

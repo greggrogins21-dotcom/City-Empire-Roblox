@@ -25,8 +25,18 @@ foreach ($testFile in $tests) {
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }
 $serviceBody = Get-Content src/server/Services/DataService.luau -Raw
+$storeBody = Get-Content src/server/Services/StoreService.luau -Raw
 $harnessBody = Get-Content tests/DataService.mock.luau -Raw
-Set-Content -Path build/data-service.mock.luau -Encoding ascii -Value "local function loadDataService()`n$serviceBody`nend`n$harnessBody"
+$bundle = @"
+local function loadDataService()
+$serviceBody
+end
+local function loadStoreService()
+$storeBody
+end
+$harnessBody
+"@
+[IO.File]::WriteAllText((Join-Path (Get-Location) 'build/data-service.mock.luau'), $bundle)
 & ./.local-tools/luau/luau.exe build/data-service.mock.luau
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $strictModules = @(Get-ChildItem src/server/Infrastructure -Recurse -Filter '*.luau' |
