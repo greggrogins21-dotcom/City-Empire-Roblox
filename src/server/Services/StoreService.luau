@@ -82,6 +82,12 @@ end
 function StoreService:Init() end
 
 function StoreService:Start()
+	if DataService:GetEnvironment() ~= "Production" then
+		MarketplaceService.ProcessReceipt = function()
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		return
+	end
 	MarketplaceService.ProcessReceipt = processReceipt
 	DataService:OnPlayerLoaded(function(player, data)
 		for _, product in ShopData.Products do

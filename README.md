@@ -1,22 +1,10 @@
 # Dallas Empire
 
-The original place is [CityEmpire-StudioSnapshot.rbxl](CityEmpire-StudioSnapshot.rbxl). It is the archival source for serialized terrain, lighting, settings, and objects. The `src/` tree is the development source for Luau.
+The source for current development is on `development/comprehensive-overhaul`. The integrated build combines the overhaul and the DFW, Motor Works, and Downtown projects. Keep the archival places and the source-controlled Luau together when preparing a Studio build.
 
-## Build and verify on Windows
+- [Local setup](docs/development/LOCAL_SETUP.md)
+- [Rojo and Studio workflow](docs/development/ROJO_WORKFLOW.md)
+- [Source reconciliation](docs/integration/RECONCILIATION_REPORT.md)
+- [Studio acceptance and release gates](docs/testing/STUDIO_ACCEPTANCE.md) · [Release readiness](docs/release/RELEASE_READINESS.md)
 
-Install Node.js 24. Download [Rojo 7.7.1](https://github.com/rojo-rbx/rojo/releases/tag/v7.7.1) and [Luau 0.748](https://github.com/luau-lang/luau/releases/tag/0.748). Extract the Windows binaries into `.local-tools/rojo/` and `.local-tools/luau/` as shown in [.github/workflows/checks.yml](.github/workflows/checks.yml). From the repository root run:
-
-```powershell
-./tools/check.ps1
-```
-
-The build creates `build/scripts-only.rbxl` and `build/sourcemap.json`. The place build contains the source tree only. To test the complete game, integrate the scripts with the archived place in Studio.
-
-## Sync a local Studio copy
-
-1. Install the matching Rojo Studio plugin from the same release. Open the archived place and immediately save a separate local copy under `build/`.
-2. Run `./.local-tools/rojo/rojo.exe serve default.project.json` from the checkout.
-3. In the Studio copy, connect the Rojo plugin to localhost. Review the initial changes. Managed scripts belong under `ServerScriptService`, `ReplicatedStorage.Shared`, and `StarterPlayer.StarterPlayerScripts`. Cancel if the plugin proposes deleting unfamiliar instances.
-4. Save the copy and reopen it. Confirm terrain, lighting, spawn, and service placement before Play. Follow the [Studio acceptance checklist](docs/testing/STUDIO_ACCEPTANCE.md).
-
-Use tabs and LF. The repository contains a StyLua configuration for targeted formatting. Avoid reformatting untouched extracted source. New standalone logic should use Luau strict mode and run under the Luau analyzer where practical.
+The repository contains three historical places. [CityEmpire-StudioSnapshot.rbxl](CityEmpire-StudioSnapshot.rbxl) is the original. [CityEmpire-DFW-Prototype.rbxl](CityEmpire-DFW-Prototype.rbxl) adds Trinity Exchange and the DFW circuits. [CityEmpire-MotorWorks.rbxl](CityEmpire-MotorWorks.rbxl) adds the showroom and its business and event loops. Their historical test records are in [REVIEW.md](REVIEW.md) and [MOTORWORKS-TESTS.md](MOTORWORKS-TESTS.md). These places contain their own scripts. Use the integrated Studio copy for current testing.

@@ -87,8 +87,8 @@ end
 function CareerController:Init()
 	local gui = UIKit.ScreenGui("CareerGui")
 	local boardButton = UIKit.SideButton(gui, "CAREERS", ACCENT, 0)
-	boardButton.AnchorPoint = Vector2.new(1, 0)
-	boardButton.Position = UDim2.new(1, -12, 0, 12)
+	boardButton.AnchorPoint = Vector2.new(0, 0)
+	boardButton.Position = UDim2.fromOffset(96, 12)
 	boardButton.Size = UDim2.fromOffset(115, 34)
 	panel = UIKit.Panel(gui, ACCENT)
 

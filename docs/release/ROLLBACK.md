@@ -1,0 +1,8 @@
+# Rollback procedure
+
+1. Pause promotion and record the affected universe, place, commit, failing test, and last verified version. Keep logs and backups.
+2. For source rollback, create a fix branch and revert specific commits through review. For a historic rebuild, use a detached copy of the approved commit and assemble it against its place archive.
+3. For a Roblox place rollback, identify the approved version in **Window → Version History** or **Creator Dashboard → Configurations → Places → Version History**. Open a local copy and test it first. Restoring creates another saved version. Publication and server replacement are separate operations. Production requires explicit authorization. [Roblox version restoration](https://create.roblox.com/docs/projects/version-history)
+4. Confirm schema compatibility before replacing servers. Version 2 uses fenced lease tokens. Legacy writers use a different protocol. Drain older servers before enabling the new writer. For a rollback across that boundary, retain the version-2 persistence implementation or ship a reviewed compatibility fix with the older gameplay. Do not downgrade or copy player records between environments.
+5. Restore the approved IDs, Studio API settings, audience settings and asset permissions. Keep `ProductionEnabled` and purchase prompts disabled for an unapproved build. Retain receipt processing history for any approved live transactions.
+6. Verify startup, independent profiles, wallet conservation and a representative loop in private staging. Record the version and evidence before asking for production authorization.

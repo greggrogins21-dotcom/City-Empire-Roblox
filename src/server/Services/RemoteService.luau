@@ -93,6 +93,9 @@ end
 
 function RemoteService:OnClientReady(callback)
 	table.insert(syncCallbacks, callback)
+	for player in ready do
+		task.defer(callback, player)
+	end
 end
 
 function RemoteService:MarkClientReady(player)

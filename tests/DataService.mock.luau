@@ -3,6 +3,8 @@ local Lease = require("../src/server/Infrastructure/ProfileLease")
 local ReceiptGrant = require("../src/server/Infrastructure/ReceiptGrant")
 local Money = require("../src/server/Infrastructure/Money")
 local Diagnostics = require("../src/server/Infrastructure/Diagnostics")
+local Environment = require("../src/server/Infrastructure/Environment")
+local MemoryProfileStore = require("../src/server/Infrastructure/MemoryProfileStore")
 local defaults = { StartingCash = 100, StartingBank = 200, MaxMoney = 1000 }
 
 local function makeStore()
@@ -73,6 +75,11 @@ local function harness(store, token)
 	end
 	local modules = {
 		ProfileLease = Lease, ProfileSchema = Schema, Diagnostics = Diagnostics,
+		Environment = Environment, MemoryProfileStore = MemoryProfileStore,
+		EnvironmentConfig = {
+			ProductionUniverseId = 10, ProductionPlaceId = 11, ProductionEnabled = false,
+			StagingUniverseId = 20, StagingPlaceId = 21,
+		},
 		Config = { Economy = defaults, Data = { AutosaveInterval = 180 } },
 	}
 	local selectedStore
@@ -90,6 +97,8 @@ local function harness(store, token)
 	}
 	local fakeGame = {
 		JobId = "",
+		GameId = 20,
+		PlaceId = 21,
 		GetService = function(_, name) return services[name] end,
 		BindToClose = function(self, callback) self.close = callback end,
 	}
@@ -104,7 +113,7 @@ local function harness(store, token)
 	local service = setfenv(loadDataService, env)()
 	service:Init()
 	service:Start()
-	assert(selectedStore == "PlayerData_Studio_v1")
+	assert(selectedStore == "PlayerData_Staging_v1" and service:GetEnvironment() == "Staging")
 
 	local player = {
 		UserId = 42,
@@ -146,7 +155,7 @@ local function harness(store, token)
 				Passes = {},
 				ProductById = function(id) return if id == 7 then bundle else nil end,
 			}
-			modules.DataService = service
+			modules.DataService = setmetatable({ GetEnvironment = function() return "Production" end }, { __index = service })
 			modules.VehicleData = { Get = function() return {} end }
 			modules.HomeData = {}
 			modules.Format = { Money = tostring }

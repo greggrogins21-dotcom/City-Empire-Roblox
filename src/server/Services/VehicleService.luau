@@ -53,6 +53,32 @@ local function getOwned(player)
 	return data.Vehicles.Owned, data
 end
 
+-- Callers validate dealership or showroom proximity before purchase.
+function VehicleService:Purchase(player, vehicleId)
+	local owned, data = getOwned(player)
+	local vehicle = VehicleData.Get(vehicleId)
+	if not owned or not vehicle then
+		return false, "This vehicle is unavailable."
+	end
+	if vehicle.RobuxOnly then
+		return false, vehicle.Name .. " is only available in the Shop."
+	end
+	if owned[vehicle.Id] then
+		return false, "You already own this car."
+	end
+	if data.Level < vehicle.RequiredLevel then
+		return false, string.format("%s unlocks at level %d.", vehicle.Name, vehicle.RequiredLevel)
+	end
+	local reason = "Buy car " .. vehicle.Name
+	if not EconomyService:RemoveCash(player, vehicle.Price, reason) then
+		return false, "You need " .. Format.Money(vehicle.Price) .. " cash."
+	end
+	owned[vehicle.Id] = true
+	ProgressionService:AddXP(player, math.clamp(math.floor(vehicle.Price / 100), 20, 2000), reason)
+	GameEvents.Fire(player, "BuyCar")
+	return true, "You bought the " .. vehicle.Name .. "! Open your GARAGE to drive it."
+end
+
 local function rootOf(player)
 	local character = player.Character
 	return character and character:FindFirstChild("HumanoidRootPart")
@@ -529,30 +555,15 @@ local function handleAction(player, action, vehicleId)
 	end
 
 	if action == "Buy" then
-		if vehicle.RobuxOnly then
-			return false, vehicle.Name .. " is only available in the Shop."
-		end
-		if owned[vehicle.Id] then
-			return false, "You already own this car."
-		end
 		local root = rootOf(player)
 		if not root or (root.Position - SETTINGS.DealershipPosition).Magnitude > SETTINGS.UseDistance + 15 then
 			return false, "Visit Empire Motors on the City Plaza to buy cars."
 		end
-		if data.Level < vehicle.RequiredLevel then
-			return false, string.format("%s unlocks at level %d.", vehicle.Name, vehicle.RequiredLevel)
-		end
-		if not EconomyService:RemoveCash(player, vehicle.Price, "Buy car " .. vehicle.Name) then
-			return false, "You need " .. Format.Money(vehicle.Price) .. " cash."
-		end
-		owned[vehicle.Id] = true
-		ProgressionService:AddXP(player, math.clamp(math.floor(vehicle.Price / 100), 20, 2000), "Buy car " .. vehicle.Name)
-		GameEvents.Fire(player, "BuyCar")
-		return true, "You bought the " .. vehicle.Name .. "! Open your GARAGE to drive it."
+		return VehicleService:Purchase(player, vehicle.Id)
 	end
 
 	if action == "Spawn" then
-		if not owned[vehicle.Id] and not RunService:IsStudio() then -- Studio only: test-drive any car
+		if not owned[vehicle.Id] and not (RunService:IsStudio() and DataService:GetEnvironment() == "Development") then
 			return false, "You don't own that car."
 		end
 		local now = os.clock()

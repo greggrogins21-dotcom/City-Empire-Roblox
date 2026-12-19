@@ -38,6 +38,9 @@ Remotes.Events = {
 	"OpenFurniture", -- server -> client: (spotIndex) open the furniture menu for an empty spot
 	"CareerUpdated", -- server -> client: career board and current shift
 	"OnboardingUpdated", -- server -> client: tutorial progress
+	"DFWCircuit",
+	"MotorWorksUpdate",
+	"DowntownUpdate",
 }
 
 -- RemoteFunctions: client asks, server answers

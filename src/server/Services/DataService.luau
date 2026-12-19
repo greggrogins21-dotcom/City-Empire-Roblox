@@ -9,14 +9,17 @@ local infrastructure = script.Parent.Parent:WaitForChild("Infrastructure")
 local ProfileLease = require(infrastructure:WaitForChild("ProfileLease"))
 local ProfileSchema = require(infrastructure:WaitForChild("ProfileSchema"))
 local Diagnostics = require(infrastructure:WaitForChild("Diagnostics"))
+local Environment = require(infrastructure:WaitForChild("Environment"))
+local EnvironmentConfig = require(infrastructure:WaitForChild("EnvironmentConfig"))
+local MemoryProfileStore = require(infrastructure:WaitForChild("MemoryProfileStore"))
 
 local DataService = {}
-local STORE_NAME = if RunService:IsStudio() then "PlayerData_Studio_v1" else "PlayerData_v1"
 local SERVER_ID = if game.JobId ~= "" then game.JobId else "Studio"
 local SAVE_INTERVAL = math.clamp(Config.Data.AutosaveInterval, 15, ProfileLease.Duration / 3)
 local MAX_RETRIES = 3
 
 local store
+local environment
 local profiles = {}
 local loading = {}
 local loadedCallbacks = {}
@@ -124,14 +127,17 @@ local function save(player, profile, release)
 	profile.Data.Stats.PlayTime += playTime
 	local snapshot = ProfileSchema.copy(profile.Data)
 
+	local releasedPreviously = false
 	local ok, stored = request(player, if release then "release" else "save", function(current)
+		releasedPreviously = false
 		local now = os.time()
 		if type(current) ~= "table" then
 			return nil
 		end
 		if release and current.LastReleasedToken == profile.Token then
 			-- An earlier attempt committed but its response may have been lost.
-			return current
+			releasedPreviously = true
+			return nil
 		end
 		if current.Version ~= ProfileSchema.Version or not ProfileLease.owns(current.Lock, profile.Token, now) then
 			return nil
@@ -152,7 +158,7 @@ local function save(player, profile, release)
 		profile.NextSave = os.clock() + 5
 		return false
 	end
-	if release and stored and stored.LastReleasedToken == profile.Token then
+	if release and (releasedPreviously or (stored and stored.LastReleasedToken == profile.Token)) then
 		retire(player, profile)
 		return true
 	end
@@ -248,7 +254,15 @@ local function loadPlayer(player)
 end
 
 function DataService:Init()
-	store = DataStoreService:GetDataStore(STORE_NAME)
+	environment = Environment.select(RunService:IsStudio(), game.GameId, game.PlaceId, EnvironmentConfig)
+	assert(environment.Name ~= "Blocked", "Profile storage is disabled for this experience/place")
+	store = if environment.StoreName then DataStoreService:GetDataStore(environment.StoreName)
+		else MemoryProfileStore.new(ProfileSchema.copy)
+	print("[DataService] environment=" .. environment.Name .. " store=" .. (environment.StoreName or "memory"))
+end
+
+function DataService:GetEnvironment()
+	return environment and environment.Name
 end
 
 function DataService:Start()

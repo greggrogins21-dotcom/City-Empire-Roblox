@@ -26,6 +26,7 @@ local WantedService = require(script.Parent:WaitForChild("WantedService"))
 local WeaponService = require(script.Parent:WaitForChild("WeaponService"))
 local InteriorService = require(script.Parent:WaitForChild("InteriorService"))
 local WeatherService = require(script.Parent:WaitForChild("WeatherService"))
+local DataService = require(script.Parent:WaitForChild("DataService"))
 local infrastructure = script.Parent.Parent:WaitForChild("Infrastructure")
 local Diagnostics = require(infrastructure:WaitForChild("Diagnostics"))
 
@@ -251,7 +252,7 @@ end
 function DevService:Init() end
 
 function DevService:Start()
-	if not RunService:IsStudio() then
+	if not RunService:IsStudio() or DataService:GetEnvironment() ~= "Development" then
 		return -- never active in the real game
 	end
 	local function hook(player)

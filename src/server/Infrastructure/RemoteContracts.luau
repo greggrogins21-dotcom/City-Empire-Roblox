@@ -5,6 +5,7 @@ type Validator = (any) -> boolean
 export type Contract = {
 	args: { Validator }?,
 	actions: { [string]: { Validator } }?,
+	choices: { [string]: boolean }?,
 	limit: number,
 }
 
@@ -39,6 +40,12 @@ local events: { [string]: Contract } = {
 	CollectToken = { args = { index }, limit = 10 },
 	FireWeapon = { args = { id, target }, limit = 40 },
 	ReloadWeapon = { args = { id }, limit = 8 },
+	DFWCircuit = { choices = { Sync = true, Cancel = true }, limit = 4 },
+	MotorWorksUpdate = { choices = {
+		Sync = true, StartLaunch = true, StartFleet = true, StartMeet = true,
+		Standard = true, Premium = true, Cancel = true,
+	}, limit = 6 },
+	DowntownUpdate = { choices = { Sync = true, PrintRun = true, MarketSurvey = true, Cancel = true }, limit = 6 },
 }
 local functions: { [string]: Contract } = {
 	BankTransaction = { limit = 12, actions = { Deposit = { integer(10 ^ 12) }, Withdraw = { integer(10 ^ 12) } } },
@@ -72,6 +79,10 @@ function Contracts.get(name: string, isFunction: boolean): Contract?
 end
 
 function Contracts.validate(contract: Contract, ...: any): boolean
+	if contract.choices then
+		local choice = ...
+		return select("#", ...) == 1 and type(choice) == "string" and contract.choices[choice] == true
+	end
 	local offset = 0
 	local validators = contract.args
 	local actions = contract.actions

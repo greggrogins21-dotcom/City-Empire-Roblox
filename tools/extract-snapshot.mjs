@@ -4,12 +4,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { zstdDecompressSync } from "node:zlib";
 
-// Read-only decoder scoped to the version and compression used by this snapshot.
-const [input, output] = process.argv.slice(2);
-assert(input && output, "Usage: node tools/extract-snapshot.mjs SNAPSHOT.rbxl NEW_DIRECTORY");
+// Read-only decoder for version-zero Roblox binary files with Zstandard chunks.
+const originalHash = "a45c331669b6dc6e055b095f4ff65b237aa0869b5849f790a279c65da0e86ae9";
+const [input, output, expectedHash = originalHash, ...extra] = process.argv.slice(2);
+assert(input && output && !extra.length && /^[a-f0-9]{64}$/i.test(expectedHash),
+  "Usage: node tools/extract-snapshot.mjs SNAPSHOT.rbxl NEW_DIRECTORY [EXPECTED_SHA256]");
 const bytes = readFileSync(input);
 const sha256 = data => createHash("sha256").update(data).digest("hex");
-assert.equal(sha256(bytes), "a45c331669b6dc6e055b095f4ff65b237aa0869b5849f790a279c65da0e86ae9");
+assert.equal(sha256(bytes), expectedHash.toLowerCase());
 assert.equal(bytes.subarray(0, 16).toString("hex"), "3c726f626c6f782189ff0d0a1a0a0000");
 
 function readString(data, offset) {
@@ -87,7 +89,7 @@ for (let offset = 32; offset < bytes.length;) {
     assert.equal(end, bytes.length);
     sawEnd = true;
   } else {
-    assert.equal(tag, "SSTR");
+    assert(["SSTR", "META"].includes(tag), `Unsupported chunk ${tag}`);
   }
 }
 assert(sawEnd && parentData);
@@ -124,11 +126,11 @@ const inventory = [...instances.values()].sort((a, b) => a.id - b.id).map(instan
   if (suffixes[instance.class]) {
     assert(Buffer.isBuffer(source));
     const root = roots.find(([prefix]) => entry.path.startsWith(prefix));
-    assert(root, entry.path);
-    const relative = entry.path.slice(root[0].length);
-    assert.match(relative, /^[\w]+(?:\/[\w]+)*$/);
-    entry.file = root[1] + relative + suffixes[instance.class];
-    assert(!outputPaths.has(entry.file.toLowerCase()));
+    const relative = root && entry.path.slice(root[0].length);
+    const mapped = relative && /^[\w]+(?:\/[\w]+)*$/.test(relative)
+      ? root[1] + relative + suffixes[instance.class] : null;
+    entry.file = mapped && !outputPaths.has(mapped.toLowerCase()) ? mapped
+      : `unmapped/${entry.id}${suffixes[instance.class]}`;
     outputPaths.add(entry.file.toLowerCase());
     entry.sourceSha256 = sha256(source);
     entry.sourceBytes = source.length;

@@ -46,8 +46,8 @@ end
 -- slot = 0 for the first button under MY PLOT, 1 for the next, ...
 function UIKit.SideButton(gui, text, color, slot)
 	local button = Instance.new("TextButton")
-	button.Position = UDim2.new(0, 12, 0.5, 100 + slot * 42)
-	button.Size = UDim2.fromOffset(220, 36)
+	button.Position = UDim2.new(0, 12, 0.5, 98 + slot * 33)
+	button.Size = UDim2.fromOffset(220, 30)
 	button.BackgroundColor3 = color
 	button.Text = text
 	button.TextColor3 = WHITE

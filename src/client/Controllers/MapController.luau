@@ -228,24 +228,22 @@ end
 function MapController:Init()
 	local gui = UIKit.ScreenGui("NavigationGui")
 	local open = UIKit.SideButton(gui, "MAP", ACCENT, 0)
-	open.AnchorPoint = Vector2.new(1, 0)
-	open.Position = UDim2.new(1, -136, 0, 12)
+	open.AnchorPoint = Vector2.new(0, 0)
+	open.Position = UDim2.fromOffset(12, 12)
 	open.Size = UDim2.fromOffset(76, 34)
 	local minimap = Instance.new("Frame")
-	minimap.AnchorPoint = Vector2.new(1, 0)
-	minimap.Position = UDim2.new(1, -12, 0, 54)
-	minimap.Size = UDim2.fromOffset(134, 134)
+	minimap.Position = UDim2.fromOffset(12, 54)
+	minimap.Size = UDim2.fromOffset(120, 120)
 	minimap.ClipsDescendants = true
 	minimap.BackgroundColor3 = INK
 	minimap.Parent = gui
 	miniSurface = drawSurface(minimap, false)
 	miniSurface.Size = UDim2.fromScale(4, 4)
 	destinationLabel = label(gui, "", 11)
-	destinationLabel.AnchorPoint = Vector2.new(1, 0)
-	destinationLabel.Position = UDim2.new(1, -12, 0, 190)
+	destinationLabel.Position = UDim2.fromOffset(12, 176)
 	destinationLabel.Size = UDim2.fromOffset(188, 24)
 	destinationLabel.TextWrapped = true
-	destinationLabel.TextXAlignment = Enum.TextXAlignment.Right
+	destinationLabel.TextXAlignment = Enum.TextXAlignment.Left
 
 	panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
