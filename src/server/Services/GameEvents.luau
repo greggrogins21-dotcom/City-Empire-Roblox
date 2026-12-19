@@ -15,9 +15,9 @@ local GameEvents = {}
 
 local listeners = {}
 
-function GameEvents.Fire(player, name, amount)
+function GameEvents.Fire(player, name, amount, source)
 	for _, callback in listeners do
-		task.spawn(callback, player, name, amount or 1)
+		task.spawn(callback, player, name, amount or 1, source)
 	end
 end
 

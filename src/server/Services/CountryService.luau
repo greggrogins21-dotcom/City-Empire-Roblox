@@ -324,6 +324,7 @@ end
 -- Chores and purchases: ProximityPrompts that pay (or charge) a little, with a cooldown
 local choreTimes = {}
 local function chore(target, actionText, objectText, opts)
+	local tags = game:GetService("CollectionService")
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = actionText
 	prompt.ObjectText = objectText
@@ -331,8 +332,23 @@ local function chore(target, actionText, objectText, opts)
 	prompt.MaxActivationDistance = opts.Distance or 9
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = target
+	if target:IsA("BasePart") then
+		for _, eventName in opts.Events or {} do
+			if eventName == "RanchChore" or eventName == "CivicChore" then
+				tags:AddTag(target, "Career_" .. eventName)
+			end
+		end
+	end
 	prompt.Triggered:Connect(function(player)
 		if not DataService:GetData(player) then
+			return
+		end
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not humanoid or humanoid.Health <= 0 or not root or (root.Position - target:GetPivot().Position).Magnitude
+			> prompt.MaxActivationDistance + 4
+		then
 			return
 		end
 		local times = choreTimes[player] or {}
@@ -359,7 +375,7 @@ local function chore(target, actionText, objectText, opts)
 			ProgressionService:AddXP(player, opts.XP, objectText)
 		end
 		for _, eventName in opts.Events or {} do
-			GameEvents.Fire(player, eventName, 1)
+			GameEvents.Fire(player, eventName, 1, target)
 		end
 		local message = opts.Done or "Done!"
 		if opts.Pay and opts.Pay > 0 then

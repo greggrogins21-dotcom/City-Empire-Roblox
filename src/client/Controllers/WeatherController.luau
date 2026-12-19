@@ -237,6 +237,20 @@ local function trackPart(part)
 	end
 end
 
+local function untrackPart(part)
+	local light = lamps[part]
+	if light then
+		lamps[part] = nil
+		light:Destroy()
+	end
+	local original = windows[part]
+	if original then
+		windows[part] = nil
+		part.Material = original.Material
+		part.Color = original.Color
+	end
+end
+
 local function setNight(on)
 	if on == nightOn then
 		return
@@ -327,8 +341,13 @@ function WeatherController:Start()
 			trackPart(part)
 		end
 		map.DescendantAdded:Connect(trackPart) -- parts streaming in later
+		map.DescendantRemoving:Connect(untrackPart)
 	end
 
+	workspace:GetAttributeChangedSignal("Night"):Connect(function()
+		setNight(workspace:GetAttribute("Night") == true)
+	end)
+	setNight(workspace:GetAttribute("Night") == true)
 	workspace:GetAttributeChangedSignal("Weather"):Connect(function()
 		applyLook(6)
 		if workspace:GetAttribute("Weather") == "Thunderstorm" then
@@ -345,7 +364,6 @@ function WeatherController:Start()
 
 	task.spawn(function()
 		while true do
-			setNight(workspace:GetAttribute("Night") == true)
 			updateLabel()
 			task.wait(1)
 		end

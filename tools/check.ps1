@@ -52,6 +52,21 @@ $startupHarness
 [IO.File]::WriteAllText((Join-Path (Get-Location) 'build/server-main.mock.luau'), $startup)
 & ./.local-tools/luau/luau.exe build/server-main.mock.luau
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$careerData = Get-Content src/shared/CareerData.luau -Raw
+$careerService = Get-Content src/server/Services/CareerService.luau -Raw
+$careerHarness = Get-Content tests/CareerService.mock.luau -Raw
+$careers = @"
+local function loadCareerData()
+$careerData
+end
+local function loadCareerService()
+$careerService
+end
+$careerHarness
+"@
+[IO.File]::WriteAllText((Join-Path (Get-Location) 'build/careers.mock.luau'), $careers)
+& ./.local-tools/luau/luau.exe build/careers.mock.luau
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $strictModules = @(Get-ChildItem src/server/Infrastructure -Recurse -Filter '*.luau' |
     Where-Object { (Get-Content $_.FullName -TotalCount 1) -eq '--!strict' } | ForEach-Object FullName)
 if ($strictModules) {

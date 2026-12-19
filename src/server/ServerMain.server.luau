@@ -38,6 +38,7 @@ local SERVICE_ORDER = {
 	"DevService",
 	"NPCService",
 	"MissionService",
+	"CareerService",
 }
 
 -- These dependencies must have completed the same lifecycle phase.
@@ -69,6 +70,7 @@ local dependencies = {
 	HomeService = { "InteriorService", "EconomyService", "WantedService", "TravelService" },
 	DevService = { "BusinessService", "HomeService", "WeaponService", "WeatherService" },
 	MissionService = { "NPCService", "EconomyService", "ProgressionService" },
+	CareerService = { "CountryService", "EconomyService", "ProgressionService" },
 }
 local critical = {
 	RemoteService = true, PlayerService = true, DataService = true, MapService = true,

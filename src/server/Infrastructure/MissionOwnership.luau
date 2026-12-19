@@ -64,6 +64,10 @@ function MissionOwnership.count(data: ProfileData, what: string, getProperty: Lo
 		return countEntries((homes.Furniture or {})[homes.Active])
 	elseif what == "ActiveDecor" then
 		return countEntries((homes.Decor or {})[homes.Active])
+	elseif what == "CareerShifts" then
+		for _, progress in data.Careers or {} do
+			total += progress.Shifts or 0
+		end
 	end
 	return total
 end

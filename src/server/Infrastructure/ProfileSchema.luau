@@ -53,6 +53,7 @@ function ProfileSchema.load(record: any, defaults: Defaults): (Data?, string?)
 		XP = 0,
 		Reputation = 0,
 		Job = "",
+		Careers = {},
 		Properties = {},
 		Businesses = {},
 		Vehicles = {},

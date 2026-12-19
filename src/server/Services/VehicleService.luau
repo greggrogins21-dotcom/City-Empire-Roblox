@@ -284,10 +284,11 @@ local function spawnCar(player, vehicle)
 	-- Put the player in the driver's seat
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		task.wait(0.2)
-		if seat.Parent then
-			seat:Sit(humanoid)
-		end
+		task.delay(0.2, function()
+			if cars[player] == car and humanoid.Parent == player.Character and humanoid.Health > 0 and seat.Parent then
+				seat:Sit(humanoid)
+			end
+		end)
 	end
 end
 

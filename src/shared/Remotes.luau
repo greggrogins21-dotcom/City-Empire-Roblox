@@ -36,6 +36,7 @@ Remotes.Events = {
 	"SideQuestUpdate", -- server -> client: side quest offer / progress / done ({ Kind = ... })
 	"OpenProperty", -- server -> client: (propertyId) open the city property menu
 	"OpenFurniture", -- server -> client: (spotIndex) open the furniture menu for an empty spot
+	"CareerUpdated", -- server -> client: career board and current shift
 }
 
 -- RemoteFunctions: client asks, server answers
@@ -50,6 +51,7 @@ Remotes.Functions = {
 	"SideQuestAction", -- client -> server: ("Accept" | "Quit" | "State", questId) returns (success, result)
 	"PropertyAction", -- client -> server: ("List" | "Buy" | "Collect" | "Upgrade", propertyId) returns (success, result)
 	"HomeAction", -- client -> server: ("List" | "BuyHome" | "MoveIn" | "GoHome" | "Furnish", a, b) returns (success, result)
+	"CareerAction", -- client -> server: career board and work shift requests
 }
 
 local function getRemote(name)

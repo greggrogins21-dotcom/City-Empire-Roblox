@@ -24,4 +24,8 @@ The receipt handler stages the entitlement, currency, and receipt marker in one 
 
 Receipt behavior follows Roblox's [MarketplaceService documentation](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService).
 
+## Careers
+
+CareerData defines the six jobs, qualifications, sites, shift tasks and promotion thresholds. CareerService owns shift progress and payout, and stores employment and career XP in the existing player profile. The unemployment benefit still uses `Job`. Fixed-route jobs require a player to be near the current task on foot. Ranch and civic shifts accept distinct validated CountryService chore prompts. Completing a shift grants career and player XP and advances the First Shift story objective. Employment, promotions and cooldowns survive reconnect. Active shifts are scoped to the current server session.
+
 See [the build and sync workflow](../../README.md) and [baseline inventory](../audit/BASELINE.md). Rojo project and sync flags follow its [project format](https://rojo.space/docs/v7/project-format/) and [sync rules](https://rojo.space/docs/v7/sync-details/).

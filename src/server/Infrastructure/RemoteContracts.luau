@@ -53,6 +53,10 @@ local functions: { [string]: Contract } = {
 	},
 	SideQuestAction = { limit = 10, actions = { Accept = { id }, Quit = {}, State = {} } },
 	PropertyAction = { limit = 12, actions = { List = {}, Buy = { id }, Collect = { id }, Upgrade = { id } } },
+	CareerAction = {
+		limit = 12,
+		actions = { Board = {}, Apply = { id }, Resign = {}, Start = {}, Cancel = {}, Work = {}, CollectPay = {} },
+	},
 	HomeAction = {
 		limit = 12,
 		actions = {

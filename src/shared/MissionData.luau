@@ -21,7 +21,7 @@ local MissionData = {}
 
 -- The order missions are suggested in
 MissionData.Order = {
-	"Welcome", "FirstDelivery", "BigDTour", "PropertyScout", "ScrapRun",
+	"Welcome", "FirstDelivery", "FirstShift", "BigDTour", "PropertyScout", "ScrapRun",
 	"OpenForBusiness", "LemonadeLegend", "LookThePart", "SpreadOut", "TurfWar", "HomeSweetHome", "RushHourHustle", "SkyHigh", "LostKeys", "MidnightRun", "NightPatrol", "LandSurvey", "DomeDay", "SupplyChain", "GrowingPains",
 	"StreetRace", "SkylinePower", "Collector", "BigShipment", "FoodCourt", "LivingLarge", "CityTour", "Undercover", "Kingpin", "EmpireDeal",
 	"MarketDay", "NeonNights", "VIPEscort", "Blackout", "HighRoller", "Smuggler", "CrewWar",
@@ -29,6 +29,18 @@ MissionData.Order = {
 }
 
 MissionData.Missions = {
+	FirstShift = {
+		Title = "First Shift",
+		Giver = "Mayor",
+		RequiredLevel = 1,
+		Requires = "Welcome",
+		Offer = "Dallas needs people on its payroll. Open Careers, pick a job, and finish your first shift.",
+		Steps = {
+			{ Type = "Have", Have = "CareerShifts", Text = "Complete a career shift and collect your wages" },
+			{ Type = "TalkTo", Npc = "Mayor", Text = "Tell the Mayor how your first shift went" },
+		},
+		Reward = { Cash = 200, XP = 90 },
+	},
 	------------------------------------------------------------------
 	-- CITY PROPERTIES: buy stores all over Dallas
 	------------------------------------------------------------------

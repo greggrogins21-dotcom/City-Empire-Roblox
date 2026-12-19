@@ -27,6 +27,7 @@ local CONTROLLER_ORDER = {
 	"HomeController", "PropertyController", "SideQuestController", "HustleController", "RaceController",
 	"TrafficController",
 	"PedestrianController",
+	"CareerController",
 }
 
 local controllers = {}

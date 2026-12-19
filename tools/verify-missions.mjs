@@ -46,7 +46,7 @@ for (const [, name] of landmark.matchAll(/rideSeat\([^\n]+, "(\w+)",/g)) events.
 const assets = new Set([
   "Workers", "Managers", "Upgrades", "Businesses", "Franchises", "Vehicles", "Weapons", "Homes",
   "BiggerHome", "Properties", "PropertyUpgrades", "BusinessUpgrades", "BusinessStages", "BurgerUpgrades",
-  "ArcadeUpgrades", "Furniture", "ActiveFurniture", "ActiveDecor",
+  "ArcadeUpgrades", "Furniture", "ActiveFurniture", "ActiveDecor", "CareerShifts",
   ...[...shared("PropertyData").matchAll(/District = "([^"]+)"/g)].map(match => "Property:" + match[1]),
 ]);
 const npcs = new Set(keys(shared("NPCData")));

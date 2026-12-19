@@ -10,6 +10,7 @@
 | StoreService integration harness | Pass with mock Roblox services. Receipt stays pending before load and through out-of-service and ambiguous write responses. Replays resolve after persistence with a single reward across reconnect. |
 | Server lifecycle and incoming requests | Pass in Luau CLI. Mock ServerMain success, optional dependency failure, critical initialization and start failure. Contract tests cover actions, argument types, numeric limits, trailing nil compatibility and unsupported request names. |
 | Fast travel | Pass for isolated policy logic with wanted, seated, indoors, dead, race and cooldown cases. |
-| Mission content and asset ownership | Pass for 70 mission IDs, required NPC and prerequisite references, acyclic prerequisites, reward values, recognized event producers and previously acquired asset counts. Producer coverage is source-level and still requires exercising the world interactions. |
+| Mission content and asset ownership | Pass for 71 mission IDs, required NPC and prerequisite references, acyclic prerequisites, reward values, recognized event producers and previously acquired asset counts. Producer coverage is source-level and still requires exercising the world interactions. |
+| Careers | Pass in Luau CLI. Six configurations load, and promotion thresholds and wage calculations pass. The service harness verifies a fixed-route shift and a ranch shift, location and level checks, payout retry at capacity, replay rejection, distinct chores, reconnect and resignation. |
 | Roblox Studio | Pending. Only the installer was found. |
 | Multiplayer, persistence API, and performance | Pending Studio and isolated test-environment acceptance. |
