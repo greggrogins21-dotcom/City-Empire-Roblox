@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
+local UIKit = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UIKit"))
 
 local player = Players.LocalPlayer
 
@@ -220,6 +221,43 @@ function MissionController:Init()
 		pcall(function()
 			Remotes.GetFunction("MissionAction"):InvokeServer("Abandon")
 		end)
+	end)
+
+	local journalPanel = UIKit.Panel(gui, Color3.fromRGB(255, 220, 120))
+	local journalButton = abandonButton:Clone()
+	journalButton.Name = "Journal"
+	journalButton.AnchorPoint = Vector2.new(0, 1)
+	journalButton.Position = UDim2.fromScale(0, 1)
+	journalButton.Text = "Journal"
+	journalButton.BackgroundColor3 = Color3.fromRGB(72, 64, 48)
+	journalButton.Visible = true
+	journalButton.Parent = panel
+	journalButton.Activated:Connect(function()
+		if journalPanel:IsOpen() then
+			journalPanel:Close()
+			return
+		end
+		journalPanel:Clear()
+		journalPanel:Open("Mission Journal")
+		journalPanel:SetStatus("Loading missions...")
+		local called, success, entries = pcall(function()
+			return Remotes.GetFunction("MissionAction"):InvokeServer("Journal")
+		end)
+		if not called or not success then
+			journalPanel:SetStatus(if called then entries else "Couldn't load the journal.")
+			return
+		end
+		journalPanel:SetStatus("")
+		for _, entry in entries do
+			local details = entry.Giver
+			if entry.Status == "Locked" then
+				details ..= " · Level " .. entry.Level
+				if entry.Requires then
+					details ..= " · " .. entry.Requires
+				end
+			end
+			journalPanel:AddRow(entry.Title, details, entry.Status, Color3.fromRGB(112, 106, 94), nil)
+		end
 	end)
 end
 

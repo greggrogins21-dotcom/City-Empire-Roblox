@@ -16,6 +16,8 @@ $flags = @()
 if ($Baseline) { $flags += '--baseline' }
 node tools/verify-project.mjs build/sourcemap.json @flags | Set-Content -Encoding utf8 build/dependencies.json
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+node tools/verify-missions.mjs
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $sources = @(Get-ChildItem src -Recurse -Filter '*.luau' | ForEach-Object FullName)
 & ./.local-tools/luau/luau-compile.exe --null @sources
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -38,6 +40,17 @@ $harnessBody
 "@
 [IO.File]::WriteAllText((Join-Path (Get-Location) 'build/data-service.mock.luau'), $bundle)
 & ./.local-tools/luau/luau.exe build/data-service.mock.luau
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$serverBody = Get-Content src/server/ServerMain.server.luau -Raw
+$startupHarness = Get-Content tests/ServerMain.mock.luau -Raw
+$startup = @"
+local function loadServerMain()
+$serverBody
+end
+$startupHarness
+"@
+[IO.File]::WriteAllText((Join-Path (Get-Location) 'build/server-main.mock.luau'), $startup)
+& ./.local-tools/luau/luau.exe build/server-main.mock.luau
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $strictModules = @(Get-ChildItem src/server/Infrastructure -Recurse -Filter '*.luau' |
     Where-Object { (Get-Content $_.FullName -TotalCount 1) -eq '--!strict' } | ForEach-Object FullName)

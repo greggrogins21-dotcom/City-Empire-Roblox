@@ -104,6 +104,14 @@ local function refreshHomeMenu()
 			homePanel:Close()
 			ask("GoHome")
 		end)
+		local allowed = info.GuestsAllowed == true
+		homePanel:AddRow("Visitors", if allowed then "Open when you're home" else "Private", if allowed then "CLOSE" else "OPEN", GOLD, function()
+			local success, message = ask("SetGuests", not allowed)
+			if success then
+				refreshHomeMenu()
+			end
+			homePanel:SetStatus(message)
+		end)
 	else
 		homePanel:AddRow("My Home", "You don't own a home yet. Visit Lone Star Realty in Uptown!", "NONE", GREY, nil)
 	end
@@ -115,7 +123,7 @@ local function refreshHomeMenu()
 				ask("Visit", entry.UserId)
 			end)
 		end
-		homePanel:SetStatus("Players who are home right now can have visitors.")
+		homePanel:SetStatus("These players are home and welcoming visitors.")
 	else
 		homePanel:SetStatus("Nobody else is home right now. When friends go home, you can visit them here.")
 	end

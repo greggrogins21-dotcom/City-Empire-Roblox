@@ -11,6 +11,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local MissionData = require(Shared:WaitForChild("MissionData"))
+local PropertyData = require(Shared:WaitForChild("PropertyData"))
+local HomeData = require(Shared:WaitForChild("HomeData"))
+local infrastructure = script.Parent.Parent:WaitForChild("Infrastructure")
+local MissionOwnership = require(infrastructure:WaitForChild("MissionOwnership"))
 local NPCData = require(Shared:WaitForChild("NPCData"))
 
 local RemoteService = require(script.Parent:WaitForChild("RemoteService"))
@@ -178,11 +182,15 @@ end
 -- Returns (activeState, missionDefinition) or nil
 local function getActive(data)
 	local active = data.Missions.Active
+	local mission
 	if active.Id == JOB_ID and typeof(active.Job) == "table" then
-		return active, jobToMission(active.Job)
+		mission = jobToMission(active.Job)
+	elseif active.Id then
+		mission = MISSIONS[active.Id]
 	end
-	if active.Id and MISSIONS[active.Id] then
-		return active, MISSIONS[active.Id]
+	local step = active.Step
+	if mission and type(step) == "number" and step >= 1 and step <= #mission.Steps + 1 and step % 1 == 0 then
+		return active, mission
 	end
 	return nil
 end
@@ -226,6 +234,8 @@ local function haveCount(data, what)
 		end
 	elseif what == "Franchises" then
 		count = tonumber(tycoon.Franchises) or 0
+	else
+		return MissionOwnership.count(data, what, PropertyData.Get, HomeData.GetHome)
 	end
 	return count
 end
@@ -250,6 +260,16 @@ local function buildState(data)
 	end
 
 	local step = mission.Steps[active.Step]
+	if not step then
+		return {
+			Id = active.Id,
+			Title = mission.Title,
+			StepIndex = #mission.Steps,
+			StepCount = #mission.Steps,
+			Text = "Reward ready. Make room in your wallet to collect it.",
+			Type = "Reward",
+		}
+	end
 	local state = {
 		Id = active.Id,
 		Title = mission.Title,
@@ -306,23 +326,29 @@ local function startMission(player, data, id)
 	push(player)
 end
 
-local function completeMission(player, data, id, mission)
-	mission = mission or MISSIONS[id]
+local function completeMission(player, data, active, mission)
+	if active.RewardCash == nil then
+		local cash = if player:GetAttribute("VIP") then math.floor(mission.Reward.Cash * 1.5) else mission.Reward.Cash
+		if os.time() < (player:GetAttribute("WellFedUntil") or 0) then
+			cash = math.floor(cash * 1.1)
+		end
+		active.RewardCash = cash
+	end
+	local cash = active.RewardCash
+	if cash > 0 and not EconomyService:AddCash(player, cash, "Mission: " .. mission.Title) then
+		return false
+	end
 	if mission.IsJob then
 		data.Stats.Contracts = (data.Stats.Contracts or 0) + 1
 	else
-		data.Missions.Completed[id] = true
+		data.Missions.Completed[active.Id] = true
 	end
 	data.Missions.Active = {}
 
-	print(string.format("[MissionService] %s completed %s", player.Name, id))
-	local cash = if player:GetAttribute("VIP") then math.floor(mission.Reward.Cash * 1.5) else mission.Reward.Cash
-	if os.time() < (player:GetAttribute("WellFedUntil") or 0) then
-		cash = math.floor(cash * 1.1) -- "Well Fed" from a good meal at a diner
-	end
+	print(string.format("[MissionService] %s completed %s", player.Name, active.Id))
 	notify(player, string.format("MISSION COMPLETE: %s  (+%s, +%d XP)", mission.Title, Format.Money(cash), mission.Reward.XP))
-	EconomyService:AddCash(player, cash, "Mission: " .. mission.Title)
 	ProgressionService:AddXP(player, mission.Reward.XP, "Mission: " .. mission.Title)
+	return true
 end
 
 -- Moves the active mission to its next step (or finishes it)
@@ -337,7 +363,7 @@ local function advance(player, data)
 	active.Collected = {}
 
 	if active.Step > #mission.Steps then
-		completeMission(player, data, active.Id, mission)
+		completeMission(player, data, active, mission)
 	else
 		notify(player, mission.Steps[active.Step].Text)
 	end
@@ -356,7 +382,7 @@ local function onTalk(player, npcId)
 	local active, mission = getActive(data)
 	if active then
 		local step = mission.Steps[active.Step]
-		if step.Type == "TalkTo" and step.Npc == npcId then
+		if step and step.Type == "TalkTo" and step.Npc == npcId then
 			RemoteService:FireClient(player, "OpenDialogue", {
 				Name = npc.Name,
 				Title = npc.Title,
@@ -427,6 +453,7 @@ function MissionService:Init() end
 
 function MissionService:Start()
 	NPCService:OnTalk(onTalk)
+	RemoteService:OnClientReady(push)
 
 	-- "Event" steps: other services report what players do (GameEvents)
 	GameEvents.Connect(function(player, eventName, amount)
@@ -463,12 +490,29 @@ function MissionService:Start()
 		if not data then
 			return false, "Your save is still loading."
 		end
+		if action == "Journal" then
+			local entries = {}
+			for _, id in MissionData.Order do
+				local mission = MISSIONS[id]
+				local status = if data.Missions.Completed[id] then "Completed"
+					elseif data.Missions.Active.Id == id then "Active"
+					elseif isAvailable(data, id) then "Available" else "Locked"
+				table.insert(entries, {
+					Title = mission.Title,
+					Giver = NPCData.NPCs[mission.Giver].Name,
+					Status = status,
+					Level = mission.RequiredLevel,
+					Requires = if mission.Requires then MISSIONS[mission.Requires].Title else nil,
+				})
+			end
+			return true, entries
+		end
 
 		if action == "Accept" and typeof(missionId) == "string" and string.sub(missionId, 1, #JOB_ID + 1) == JOB_ID .. ":" then
 			local npcId = string.sub(missionId, #JOB_ID + 2)
 			local pending = pendingJobs[player] and pendingJobs[player][npcId]
 			local npc = NPCData.NPCs[npcId]
-			if not pending or not npc then
+			if not pending or not npc or os.clock() - pending.Time > 600 then
 				return false, "That contract isn't available anymore. Talk to them again."
 			end
 			if getActive(data) then
@@ -501,8 +545,12 @@ function MissionService:Start()
 			startMission(player, data, missionId)
 			return true, "Mission accepted!"
 		elseif action == "Abandon" then
-			if not getActive(data) then
+			local active, mission = getActive(data)
+			if not active then
 				return false, "You don't have an active mission."
+			end
+			if active.Step > #mission.Steps then
+				return false, "Your mission is finished. Make room in your wallet to collect its reward."
 			end
 			data.Missions.Active = {}
 			push(player)
@@ -523,7 +571,7 @@ function MissionService:Start()
 			return
 		end
 		local step = mission.Steps[active.Step]
-		if step.Type ~= "Collect" or typeof(index) ~= "number" then
+		if not step or step.Type ~= "Collect" or typeof(index) ~= "number" then
 			return
 		end
 		local position = step.Positions[index]
@@ -554,7 +602,11 @@ function MissionService:Start()
 					local active, mission = getActive(data)
 					if active then
 						local step = mission.Steps[active.Step]
-						if step.Type == "GoTo" and isNear(player, step.Position, step.Radius or Config.Missions.GoToRadius) then
+						if not step then
+							if completeMission(player, data, active, mission) then
+								push(player)
+							end
+						elseif step.Type == "GoTo" and isNear(player, step.Position, step.Radius or Config.Missions.GoToRadius) then
 							advance(player, data)
 						elseif step.Type == "Have" then
 							local have = haveCount(data, step.Have)

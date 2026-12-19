@@ -17,12 +17,13 @@ local SERVICE_ORDER = {
 	"MapService",
 	"LandmarkService",
 	"TownService",
+	"DataService",
 	"CountryService",
 	"PedestrianService",
-	"DataService",
 	"EconomyService",
 	"ProgressionService",
 	"BankService",
+	"TravelService",
 	"PlotService",
 	"BusinessService",
 	"VehicleService",
@@ -39,40 +40,100 @@ local SERVICE_ORDER = {
 	"MissionService",
 }
 
+-- These dependencies must have completed the same lifecycle phase.
+-- Requires that only consume module functions are resolved by Luau require.
+local dependencies = {
+	PlayerService = { "RemoteService" },
+	LandmarkService = { "MapService" },
+	TownService = { "MapService" },
+	CountryService = { "TownService", "DataService" },
+	EconomyService = { "DataService", "RemoteService" },
+	ProgressionService = { "DataService", "EconomyService" },
+	BankService = { "EconomyService" },
+	TravelService = { "DataService" },
+	PlotService = { "MapService", "DataService", "RemoteService", "TravelService" },
+	BusinessService = { "EconomyService", "PlotService", "ProgressionService" },
+	VehicleService = { "EconomyService", "ProgressionService" },
+	StoreService = { "EconomyService" },
+	CollectibleService = { "EconomyService", "ProgressionService" },
+	WeaponService = { "EconomyService", "ProgressionService" },
+	WantedService = { "MapService", "WeaponService" },
+	CrewService = { "WantedService", "WeaponService" },
+	WeatherService = { "RemoteService" },
+	InteriorService = { "TownService", "EconomyService", "WantedService", "WeatherService" },
+	PropertyService = { "InteriorService", "EconomyService", "ProgressionService" },
+	SideQuestService = { "TownService", "EconomyService", "ProgressionService" },
+	HustleService = { "InteriorService", "EconomyService", "WantedService" },
+	HeistService = { "InteriorService", "WantedService", "ProgressionService" },
+	RaceService = { "TownService", "VehicleService", "ProgressionService" },
+	HomeService = { "InteriorService", "EconomyService", "WantedService", "TravelService" },
+	DevService = { "BusinessService", "HomeService", "WeaponService", "WeatherService" },
+	MissionService = { "NPCService", "EconomyService", "ProgressionService" },
+}
+local critical = {
+	RemoteService = true, PlayerService = true, DataService = true, MapService = true,
+	EconomyService = true, ProgressionService = true,
+}
 local services = {}
+local initialized = {}
+local started = {}
+ReplicatedStorage:SetAttribute("ServerReady", false)
 
--- Step 1: load (require) every service module
+local function report(name, phase, detail)
+	local message = string.format("[ServerMain] service=%s phase=%s error=%s", name, phase, tostring(detail))
+	if critical[name] then
+		error(message, 0)
+	end
+	warn(message)
+end
+
 for _, name in SERVICE_ORDER do
 	local module = ServicesFolder:FindFirstChild(name)
-	if not module then
-		warn("[ServerMain] Missing service module: " .. name)
-		continue
+	local ok, result
+	if module then
+		ok, result = pcall(require, module)
 	end
-
-	local ok, result = pcall(require, module)
-	if ok then
-		table.insert(services, { Name = name, Module = result })
+	if not ok or type(result) ~= "table" then
+		report(name, "require", result or "missing module")
 	else
-		warn("[ServerMain] Failed to load " .. name .. ": " .. tostring(result))
+		services[name] = result
 	end
 end
 
--- Runs one phase ("Init" or "Start") on every loaded service
-local function runPhase(phase)
-	for _, entry in services do
-		local fn = entry.Module[phase]
-		if typeof(fn) == "function" then
-			local ok, err = pcall(fn, entry.Module)
-			if not ok then
-				warn(string.format("[ServerMain] %s:%s() failed: %s", entry.Name, phase, tostring(err)))
+local function runPhase(phase, results, eligible)
+	for _, name in SERVICE_ORDER do
+		local service = services[name]
+		if service and (not eligible or eligible[name]) then
+			local missing
+			for _, prerequisite in dependencies[name] or {} do
+				if not results[prerequisite] then
+					missing = prerequisite
+					break
+				end
+			end
+			if missing then
+				report(name, phase, "unavailable dependency " .. missing)
+			else
+				local method = service[phase]
+				local ok, err = true, nil
+				if type(method) == "function" then
+					ok, err = pcall(method, service)
+				end
+				if ok then
+					results[name] = true
+				else
+					report(name, phase, err)
+				end
 			end
 		end
 	end
 end
 
--- Step 2: Init = set things up (create remotes, prepare tables)
-runPhase("Init")
--- Step 3: Start = begin running (connect events, start loops)
-runPhase("Start")
-
-print(string.format("[ServerMain] %s v%s - %d services started", Config.GameName, Config.Version, #services))
+runPhase("Init", initialized)
+runPhase("Start", started, initialized)
+ReplicatedStorage:SetAttribute("ServerReady", true)
+local count = 0
+for _ in started do
+	count += 1
+end
+print(string.format("[ServerMain] %s v%s - %d services started", Config.GameName, Config.Version, count))

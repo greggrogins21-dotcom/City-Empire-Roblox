@@ -63,5 +63,8 @@ runPhase("Start")
 
 print("[ClientMain] " .. #controllers .. " controllers started")
 
--- Tell the server this client is fully loaded
+-- Wait for the server to register gameplay handlers before requesting state.
+while not ReplicatedStorage:GetAttribute("ServerReady") do
+	ReplicatedStorage:GetAttributeChangedSignal("ServerReady"):Wait()
+end
 Remotes.GetEvent("ClientReady"):FireServer()

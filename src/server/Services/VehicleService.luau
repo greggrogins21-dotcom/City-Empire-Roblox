@@ -560,11 +560,13 @@ local function handleAction(player, action, vehicleId)
 		end
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if not humanoid or humanoid.Health <= 0 or not rootOf(player) then
+		if not humanoid or humanoid.Health <= 0 or humanoid.SeatPart or not rootOf(player)
+			or player:GetAttribute("Indoors") or player:GetAttribute("Interior") or player:GetAttribute("RaceActive")
+		then
 			return false, "You can't do that right now."
 		end
 		lastSpawn[player] = now
-		task.spawn(spawnCar, player, vehicle)
+		spawnCar(player, vehicle)
 		return true, vehicle.Name .. " is on the nearest road!"
 	end
 
@@ -584,6 +586,15 @@ function VehicleService:Start()
 	buildDealership()
 	RemoteService:SetFunction("VehicleAction", handleAction)
 	RunService.Heartbeat:Connect(drive)
+	local function hookCharacter(player)
+		player.CharacterRemoving:Connect(function()
+			despawn(player)
+		end)
+	end
+	Players.PlayerAdded:Connect(hookCharacter)
+	for _, player in Players:GetPlayers() do
+		hookCharacter(player)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		despawn(player)
 		lastSpawn[player] = nil
@@ -605,6 +616,18 @@ end
 function VehicleService:OwnsVehicle(player, vehicleId)
 	local owned = getOwned(player)
 	return owned ~= nil and owned[vehicleId] == true
+end
+
+function VehicleService:GetDrivenVehicle(player)
+	local car = cars[player]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if car and car.Model.Parent and humanoid and car.Seat.Occupant == humanoid
+		and humanoid.SeatPart == car.Seat and self:OwnsVehicle(player, car.Vehicle.Id)
+	then
+		return car.Vehicle
+	end
+	return nil
 end
 
 return VehicleService

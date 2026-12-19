@@ -59,7 +59,7 @@ function ProfileSchema.load(record: any, defaults: Defaults): (Data?, string?)
 		Unlocks = {},
 		Missions = { Completed = {}, Active = {} },
 		Stats = { Joins = 0, PlayTime = 0, TotalEarned = 0 },
-		Settings = {},
+		Settings = { HomeGuests = false },
 	}) then
 		return nil, "invalid_field_type"
 	end

@@ -81,6 +81,12 @@ function CollectibleService:Init() end
 
 function CollectibleService:Start()
 	RemoteService:Connect("CollectToken", collect)
+	RemoteService:OnClientReady(function(player)
+		local data = DataService:GetData(player)
+		if data then
+			push(player, data)
+		end
+	end)
 	DataService:OnPlayerLoaded(function(player, data)
 		push(player, data)
 	end)

@@ -24,7 +24,10 @@ local SideQuestService = {}
 local REACH = 9 -- how close (studs) you must get to a marker
 local TALK = 14 -- how close to the giver to accept
 local active = {} -- [player] = { Id, Step, Done = { [index] = true } }
-local cooldowns = {} -- [player] = { [questId] = os.clock() when it's available again }
+local function onCooldown(data, id)
+	local availableAt = data and data.SideQuestCooldowns and data.SideQuestCooldowns[id]
+	return type(availableAt) == "number" and os.time() < availableAt
+end
 
 local function notify(player, message)
 	RemoteService:FireClient(player, "Notify", message)
@@ -55,15 +58,19 @@ end
 
 local function finish(player, state)
 	local quest = SideQuestData.Get(state.Id)
-	active[player] = nil
-	cooldowns[player] = cooldowns[player] or {}
-	cooldowns[player][state.Id] = os.clock() + SideQuestData.Cooldown
 	local data = DataService:GetData(player)
-	if data then
-		data.SideQuests = data.SideQuests or {}
-		data.SideQuests[state.Id] = (data.SideQuests[state.Id] or 0) + 1
+	if not data or not EconomyService:AddCash(player, quest.Reward.Cash, "SideQuest") then
+		if not state.RewardPending then
+			state.RewardPending = true
+			notify(player, "Make room in your wallet to collect this reward.")
+		end
+		return
 	end
-	EconomyService:AddCash(player, quest.Reward.Cash, "SideQuest")
+	active[player] = nil
+	data.SideQuestCooldowns = data.SideQuestCooldowns or {}
+	data.SideQuestCooldowns[state.Id] = os.time() + SideQuestData.Cooldown
+	data.SideQuests = data.SideQuests or {}
+	data.SideQuests[state.Id] = (data.SideQuests[state.Id] or 0) + 1
 	ProgressionService:AddXP(player, quest.Reward.XP, "SideQuest")
 	GameEvents.Fire(player, "SideQuest", 1)
 	RemoteService:FireClient(player, "SideQuestUpdate", {
@@ -76,12 +83,12 @@ end
 
 local function advance(player, state)
 	local quest = SideQuestData.Get(state.Id)
-	state.Step += 1
-	state.Done = {}
-	if state.Step > #quest.Steps then
+	if state.Step == #quest.Steps then
 		finish(player, state)
 		return
 	end
+	state.Step += 1
+	state.Done = {}
 	notify(player, quest.Steps[state.Step].Text)
 	sendState(player)
 end
@@ -89,6 +96,10 @@ end
 -- Runs twice a second: did anyone reach a marker?
 local function check()
 	for player, state in active do
+		if state.RewardPending then
+			finish(player, state)
+			continue
+		end
 		local root = rootOf(player)
 		if root then
 			local quest = SideQuestData.Get(state.Id)
@@ -175,8 +186,7 @@ local function buildGiver(folder, quest)
 			notify(player, quest.Giver.Name .. ": Still waiting on you, friend! " .. quest.Steps[state.Step].Text)
 			return
 		end
-		local ready = cooldowns[player] and cooldowns[player][quest.Id]
-		if ready and os.clock() < ready then
+		if onCooldown(DataService:GetData(player), quest.Id) then
 			notify(player, quest.Giver.Name .. ": Thanks again for earlier! Come back in a bit.")
 			return
 		end
@@ -206,8 +216,7 @@ local function onAction(player, action, questId)
 		if not root or (root.Position - quest.Giver.Position).Magnitude > TALK then
 			return false, "Walk up to " .. quest.Giver.Name .. " first."
 		end
-		local ready = cooldowns[player] and cooldowns[player][quest.Id]
-		if ready and os.clock() < ready then
+		if onCooldown(DataService:GetData(player), quest.Id) then
 			return false, "Come back in a bit."
 		end
 		active[player] = { Id = quest.Id, Step = 1, Done = {} }
@@ -243,7 +252,6 @@ function SideQuestService:Start()
 	RemoteService:SetFunction("SideQuestAction", onAction)
 	Players.PlayerRemoving:Connect(function(player)
 		active[player] = nil
-		cooldowns[player] = nil
 		lastAction[player] = nil
 	end)
 	task.spawn(function()

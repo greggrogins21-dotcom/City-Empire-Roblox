@@ -22,7 +22,7 @@ local MissionData = {}
 -- The order missions are suggested in
 MissionData.Order = {
 	"Welcome", "FirstDelivery", "BigDTour", "PropertyScout", "ScrapRun",
-	"OpenForBusiness", "LemonadeLegend", "LookThePart", "SpreadOut", "TurfWar", "HomeSweetHome", "RushHourHustle", "SkyHigh", "LostKeys", "MidnightRun", "NightPatrol", "LandSurvey", "GameDay", "SupplyChain", "GrowingPains",
+	"OpenForBusiness", "LemonadeLegend", "LookThePart", "SpreadOut", "TurfWar", "HomeSweetHome", "RushHourHustle", "SkyHigh", "LostKeys", "MidnightRun", "NightPatrol", "LandSurvey", "DomeDay", "SupplyChain", "GrowingPains",
 	"StreetRace", "SkylinePower", "Collector", "BigShipment", "FoodCourt", "LivingLarge", "CityTour", "Undercover", "Kingpin", "EmpireDeal",
 	"MarketDay", "NeonNights", "VIPEscort", "Blackout", "HighRoller", "Smuggler", "CrewWar",
 	"CityCouncil", "LandGrab", "Heist", "DockTakeover", "Election", "CityLandlord", "GoodNeighbor", "RoadTrip", "SideHustle", "BankJob", "SmallTownHero", "HotGoods", "FoodieTour", "GreatOutdoors", "NeedForSpeed", "GameDay", "ArmedAndReady", "LBJLegend", "CountryRoads", "CivicDuty", "RanchHand", "RoadFood", "GoodCitizen", "InteriorDesigner", "RustAndGlory", "DreamHome", "HiredHelp", "CurbAppeal", "FullStaff", "TycoonMogul", "FranchiseKing", "TopOfTheWorld", "KingOfTheCity",
@@ -39,7 +39,7 @@ MissionData.Missions = {
 		Requires = "LookThePart",
 		Offer = "One plot is a business. Stores all over town? That's an empire, honey. Look for the red FOR SALE signs by the doors. Southside is cheap. Start there.",
 		Steps = {
-			{ Type = "Event", Event = "BuyProperty", Text = "Buy any city property (press PROPERTIES to see them all, then find its FOR SALE sign)" },
+			{ Type = "Have", Have = "Properties", Text = "Own any city property" },
 			{ Type = "Event", Event = "CollectProperty", Count = 1500, Text = "Collect $1,500 from your property tills (go back to the signs)" },
 			{ Type = "TalkTo", Text = "Tell Rosa you're a landlord now", Npc = "Rosa", Reply = "Feels good when the city pays YOU rent, doesn't it? Keep buying." },
 		},
@@ -163,8 +163,8 @@ MissionData.Missions = {
 		Reward = { Cash = 20000, XP = 6000 },
 	},
 
-	GameDay = {
-		Title = "Game Day",
+	DomeDay = {
+		Title = "Dome Day",
 		Giver = "Tia",
 		RequiredLevel = 6,
 		Requires = "RoadTrip",
@@ -214,7 +214,7 @@ MissionData.Missions = {
 		Requires = "RoadTrip",
 		Offer = "Lone Star Outfitters got new stock: a Six-Shooter, a Coach Gun, a Ranch Hand lever rifle. The Red River Kings are getting bolder. Gear up.",
 		Steps = {
-			{ Type = "Event", Event = "BuyWeapon", Text = "Buy a new weapon at Lone Star Outfitters" },
+			{ Type = "Have", Have = "Weapons", Text = "Own a weapon from Lone Star Outfitters" },
 			{ Type = "Event", Event = "CrewKO", Count = 5, Text = "Knock out 5 rival crew members" },
 			{ Type = "TalkTo", Text = "Report to Vince", Npc = "Vince", Reply = "Now they'll think twice before they roll through Southside." },
 		},
@@ -228,10 +228,10 @@ MissionData.Missions = {
 		Requires = "SpreadOut",
 		Offer = "Southside, Deep Ellum, Uptown, Downtown. Own a piece of every one and nobody in this city can ignore you.",
 		Steps = {
-			{ Type = "Event", Event = "BuyProperty_DeepEllum", Text = "Buy a property in Deep Ellum" },
-			{ Type = "Event", Event = "BuyProperty_Uptown", Text = "Buy a property in Uptown" },
-			{ Type = "Event", Event = "BuyProperty_Downtown", Text = "Buy a property Downtown" },
-			{ Type = "Event", Event = "UpgradeProperty", Count = 5, Text = "Upgrade your properties 5 times" },
+			{ Type = "Have", Have = "Property:Deep Ellum", Text = "Own a property in Deep Ellum" },
+			{ Type = "Have", Have = "Property:Uptown", Text = "Own a property in Uptown" },
+			{ Type = "Have", Have = "Property:Downtown", Text = "Own a property Downtown" },
+			{ Type = "Have", Have = "PropertyUpgrades", Count = 5, Text = "Have 5 property upgrades" },
 			{ Type = "Event", Event = "CollectProperty", Count = 100000, Text = "Collect $100,000 from property tills" },
 			{ Type = "TalkTo", Text = "Celebrate with Rosa", Npc = "Rosa", Reply = "Four neighborhoods, one name on every deed. Yours. I'm proud of you, honey." },
 		},
@@ -297,7 +297,7 @@ MissionData.Missions = {
 		Offer = "Every empire starts with a sour lemon and a sweet smile, honey. Go work your stand: serve the line, fix it up, and bring in some real money.",
 		Steps = {
 			{ Type = "Event", Event = "Serve_Lemonade", Count = 5, Text = "Serve 5 customers at your Lemonade Stand (stand at the counter, press E)" },
-			{ Type = "Event", Event = "Upgrade", Count = 3, Text = "Upgrade any of your businesses 3 times (press F at a business)" },
+			{ Type = "Have", Have = "BusinessUpgrades", Count = 3, Text = "Have 3 business upgrades" },
 			{ Type = "Event", Event = "Collect", Count = 300, Text = "Collect $300 from your Cash Register" },
 			{ Type = "TalkTo", Text = "Show Rosa your numbers", Npc = "Rosa", Reply = "Look at that line! Level 4 turns it into a proper stand with a lemon tree. Keep squeezing." },
 		},
@@ -326,8 +326,8 @@ MissionData.Missions = {
 		Requires = "RushHourHustle",
 		Offer = "Small businesses stay small if you let them. Pour money back in until one of them turns into something bigger. Then keep going.",
 		Steps = {
-			{ Type = "Event", Event = "Upgrade", Count = 6, Text = "Upgrade your businesses 6 times" },
-			{ Type = "Event", Event = "BusinessStage", Text = "Grow any business to its next stage (level 4 or level 7)" },
+			{ Type = "Have", Have = "BusinessUpgrades", Count = 6, Text = "Have 6 business upgrades" },
+			{ Type = "Have", Have = "BusinessStages", Count = 1, Text = "Reach 1 business stage milestone" },
 			{ Type = "Event", Event = "Serve", Count = 20, Text = "Serve 20 customers" },
 			{ Type = "Event", Event = "Collect", Count = 8000, Text = "Collect $8,000 from your Cash Register" },
 			{ Type = "TalkTo", Text = "Bring Rosa the books", Npc = "Rosa", Reply = "Now THAT is a real business. Bankers are going to start returning your calls." },
@@ -345,7 +345,7 @@ MissionData.Missions = {
 			{ Type = "Event", Event = "Serve_HotDog", Count = 8, Text = "Serve 8 customers at your Hot Dog stand" },
 			{ Type = "Event", Event = "Serve_Coffee", Count = 8, Text = "Serve 8 customers at your Coffee shop" },
 			{ Type = "Event", Event = "Serve_Burger", Count = 10, Text = "Open the Burger Joint and serve 10 customers inside" },
-			{ Type = "Event", Event = "Upgrade_Burger", Count = 3, Text = "Upgrade the Burger Joint 3 times (level 4 adds a drive-thru)" },
+			{ Type = "Have", Have = "BurgerUpgrades", Count = 3, Text = "Have 3 Burger Joint upgrades (level 4 adds a drive-thru)" },
 			{ Type = "Event", Event = "Collect", Count = 25000, Text = "Collect $25,000 from your Cash Register" },
 			{ Type = "TalkTo", Text = "Have a burger with Marco", Npc = "Marco", Reply = "Best burger in Dallas, and you didn't even cook it. That's ownership." },
 		},
@@ -360,7 +360,7 @@ MissionData.Missions = {
 		Offer = "Daytime money is cute. Night money is where it's at! Arcade by day, club by night, and you never close. Never!",
 		Steps = {
 			{ Type = "Event", Event = "Serve_Arcade", Count = 15, Text = "Serve 15 customers at your Arcade prize counter" },
-			{ Type = "Event", Event = "Upgrade_Arcade", Count = 4, Text = "Upgrade the Arcade 4 times" },
+			{ Type = "Have", Have = "ArcadeUpgrades", Count = 4, Text = "Have 4 Arcade upgrades" },
 			{ Type = "Event", Event = "Serve_Nightclub", Count = 15, Text = "Open Club Lone Star and serve 15 customers at the bar" },
 			{ Type = "Event", Event = "RushServe", Count = 10, Text = "Work 10 customers during rush hours" },
 			{ Type = "TalkTo", Text = "Meet Dex in Deep Ellum", Npc = "Dex", Reply = "Searchlights, velvet rope, a line around the block. You're nightlife royalty now!" },
@@ -432,8 +432,8 @@ MissionData.Missions = {
 		Requires = "NeonNights",
 		Offer = "Last lesson, honey. Every business at the top of its game, money pouring in, and you behind every counter when it counts.",
 		Steps = {
-			{ Type = "Event", Event = "Upgrade", Count = 20, Text = "Upgrade your businesses 20 more times" },
-			{ Type = "Event", Event = "BusinessStage", Count = 3, Text = "Grow 3 businesses to a new stage" },
+			{ Type = "Have", Have = "BusinessUpgrades", Count = 20, Text = "Have 20 business upgrades" },
+			{ Type = "Have", Have = "BusinessStages", Count = 3, Text = "Reach 3 business stage milestones" },
 			{ Type = "Event", Event = "Serve", Count = 100, Text = "Serve 100 customers" },
 			{ Type = "Event", Event = "Collect", Count = 250000, Text = "Collect $250,000 from your Cash Register" },
 			{ Type = "TalkTo", Text = "Sit down with Rosa", Npc = "Rosa", Reply = "Every square foot of your plot is printing money. I couldn't have closed it better myself." },
@@ -472,8 +472,8 @@ MissionData.Missions = {
 		Offer = "A real player needs a real address. Save up, see my friend Carla at Lone Star Realty in Uptown, and buy yourself a place. Then make it nice.",
 		Steps = {
 			{ Type = "Event", Event = "Enter_Realty", Text = "Visit Lone Star Realty in Uptown (look for HOMES FOR SALE)" },
-			{ Type = "Event", Event = "BuyHome", Text = "Buy your first home (the Trinity River Trailer is $15,000)" },
-			{ Type = "Event", Event = "Furnish", Count = 3, Text = "Press HOME and furnish 3 glowing spots" },
+			{ Type = "Have", Have = "Homes", Text = "Own a home (the Trinity River Trailer costs $15,000)" },
+			{ Type = "Have", Have = "Furniture", Count = 3, Text = "Have 3 furnished spots across your homes" },
 			{ Type = "TalkTo", Text = "Invite Rosa to see the place", Npc = "Rosa", Reply = "Look at you, a homeowner! Comfy homes make for happy businesses. Keep decorating." },
 		},
 		Reward = { Cash = 6000, XP = 900 },
@@ -486,7 +486,7 @@ MissionData.Missions = {
 		Requires = "BigDTour",
 		Offer = "The Red River Kings think Southside is theirs. It ain't. Gear up at Lone Star Outfitters and show 'em who runs these streets.",
 		Steps = {
-			{ Type = "Event", Event = "BuyWeapon", Text = "Gear up: buy any weapon at Lone Star Outfitters (Southside)" },
+			{ Type = "Have", Have = "Weapons", Text = "Own a weapon from Lone Star Outfitters" },
 			{ Type = "Event", Event = "CrewKO", Count = 5, Text = "Knock out 5 Red River Kings (Southside / Design District)" },
 			{ Type = "TalkTo", Text = "Check in with Vince", Npc = "Vince", Reply = "Not bad. But they're regrouping by the tracks. Finish it." },
 			{ Type = "Event", Event = "CrewKO", Count = 8, Text = "They're regrouping! Knock out 8 more" },
@@ -538,7 +538,7 @@ MissionData.Missions = {
 		Requires = "GameDay",
 		Offer = "Investors are coming to town. Show up in a nice car, put money in the bank where they can see it, and meet them at the top of Reunion Tower.",
 		Steps = {
-			{ Type = "Event", Event = "BuyCar", Text = "Buy a new car at Empire Motors (City Plaza)" },
+			{ Type = "Have", Have = "Vehicles", Text = "Own a vehicle" },
 			{ Type = "GoTo", Text = "Drive to the Big D Bank Tower", Position = Vector3.new(170, 0.6, -128) },
 			{ Type = "Event", Event = "Deposit", Text = "Deposit cash at a teller inside", Position = Vector3.new(170, 0.6, -136) },
 			{ Type = "Event", Event = "ObservationDeck", Text = "Meet the investors on the Reunion Tower deck", Position = Vector3.new(-340, 0.6, -152) },
@@ -555,10 +555,10 @@ MissionData.Missions = {
 		Requires = "HomeSweetHome",
 		Offer = "The studio was cute. Now it's time to live like a boss. Fill your place with the good stuff, then trade up to something bigger.",
 		Steps = {
-			{ Type = "Event", Event = "Furnish", Count = 8, Text = "Furnish 8 more pieces (more Comfort = more business income)" },
+			{ Type = "Have", Have = "Furniture", Count = 8, Text = "Have 8 furnished spots across your homes" },
 			{ Type = "Event", Event = "Enter_Realty", Text = "Go back to Lone Star Realty" },
-			{ Type = "Event", Event = "BuyHome", Text = "Buy a bigger home" },
-			{ Type = "Event", Event = "Furnish", Count = 6, Text = "Furnish 6 spots in the new place" },
+			{ Type = "Have", Have = "BiggerHome", Text = "Own a tier 2 or larger home" },
+			{ Type = "Have", Have = "ActiveFurniture", Count = 6, Text = "Have 6 furnished spots in your active home" },
 			{ Type = "TalkTo", Text = "Throw a housewarming for Rosa", Npc = "Rosa", Reply = "Now THIS is a boss's house. I'm proud of you, partner." },
 		},
 		Reward = { Cash = 60000, XP = 4000 },
@@ -1122,7 +1122,7 @@ MissionData.Missions = {
 		Requires = "HomeSweetHome",
 		Offer = "A house isn't a home until it has style, honey. Go home and use the DESIGN BOARD by your front door. Buy three decor upgrades: floors, plants, art, whatever speaks to you.",
 		Steps = {
-			{ Type = "Event", Event = "BuyDecor", Count = 3, Text = "Buy 3 decor upgrades at your home's Design Board" },
+			{ Type = "Have", Have = "ActiveDecor", Count = 3, Text = "Have 3 decor upgrades in your active home" },
 			{ Type = "TalkTo", Text = "Show Rosa your style", Npc = "Rosa", Reply = "Gorgeous! And comfy homes pay better, remember. Every upgrade raises your comfort bonus." },
 		},
 		Reward = { Cash = 4000, XP = 1000 },
@@ -1150,7 +1150,7 @@ MissionData.Missions = {
 		Requires = "InteriorDesigner",
 		Offer = "You've got taste now. Let's go all the way: every decor upgrade in the home you live in. Designer floors, chandeliers, smart home, the works.",
 		Steps = {
-			{ Type = "Event", Event = "FullyDecorated", Text = "Buy all 6 decor upgrades for one home" },
+			{ Type = "Have", Have = "ActiveDecor", Count = 6, Text = "Own all 6 decor upgrades in your active home" },
 			{ Type = "TalkTo", Text = "Invite Rosa over", Npc = "Rosa", Reply = "Ay, it's like a magazine! You've earned every bit of this." },
 		},
 		Reward = { Cash = 20000, XP = 4000 },

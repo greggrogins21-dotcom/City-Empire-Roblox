@@ -109,6 +109,9 @@ end
 function EconomyService:Init() end
 
 function EconomyService:Start()
+	RemoteService:OnClientReady(function(player)
+		self:Sync(player)
+	end)
 	-- When a player's save loads: create the player-list "Cash" stat and show their money
 	DataService:OnPlayerLoaded(function(player, data)
 		local leaderstats = Instance.new("Folder")

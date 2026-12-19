@@ -17,6 +17,7 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
 local ProgressionService = require(script.Parent:WaitForChild("ProgressionService"))
 local GameEvents = require(script.Parent:WaitForChild("GameEvents"))
+local VehicleService = require(script.Parent:WaitForChild("VehicleService"))
 
 local RaceService = {}
 
@@ -49,7 +50,7 @@ local function modeOk(player, race)
 	end
 	local seat = humanoid.SeatPart
 	if race.Mode == "Car" then
-		return seat ~= nil and seat.Name == "DriverSeat"
+		return VehicleService:GetDrivenVehicle(player) ~= nil
 	end
 	return seat == nil
 end
@@ -98,6 +99,7 @@ end
 local function stop(player, reason)
 	if racing[player] then
 		racing[player] = nil
+		player:SetAttribute("RaceActive", nil)
 		RemoteService:FireClient(player, "RaceUpdate", { Kind = "Ended", Reason = reason })
 	end
 end
@@ -107,6 +109,7 @@ local function finish(player, state)
 	local course = courses[state.Id]
 	local time = os.clock() - state.StartAt
 	racing[player] = nil
+	player:SetAttribute("RaceActive", nil)
 	local data = DataService:GetData(player)
 	if not data then
 		return
@@ -129,12 +132,15 @@ local function finish(player, state)
 	end
 	local newBest = not record.Best or time < record.Best
 	if newBest then
-		record.Best = math.floor(time * 100) / 100
+		record.Best = math.min(record.Best or math.huge, time)
 	end
 	record.Last = os.time()
 	data.Races[race.Id] = record
 	if reward > 0 then
-		EconomyService:AddCash(player, reward, "Race: " .. race.Name)
+		if not EconomyService:AddCash(player, reward, "Race: " .. race.Name) then
+			notify(player, "No room in your wallet for the race payout.")
+			reward = 0
+		end
 	end
 	local XP_FOR = { 600, 350, 200 }
 	ProgressionService:AddXP(player, XP_FOR[medal or 0] or 80, "Race")
@@ -195,7 +201,13 @@ local function onAction(player, action, raceId)
 	if not modeOk(player, race) then
 		return false, if race.Mode == "Car" then "You need to be driving your car." else "Get out of your car for this one."
 	end
-	racing[player] = { Id = race.Id, Index = 2, StartAt = os.clock() + COUNTDOWN }
+	local now = os.clock()
+	local vehicle = if race.Mode == "Car" then VehicleService:GetDrivenVehicle(player) else nil
+	racing[player] = {
+		Id = race.Id, Index = 2, StartAt = now + COUNTDOWN, LastPosition = root.Position, LastTick = now,
+		SpeedLimit = if vehicle then vehicle.MaxSpeed * 1.8 else 45,
+	}
+	player:SetAttribute("RaceActive", true)
 	offered[player] = nil
 	sendState(player)
 	return true, nil
@@ -206,10 +218,19 @@ local function tick()
 	for _, player in Players:GetPlayers() do
 		local root = rootOf(player)
 		local state = racing[player]
-		if root and state then
+		if state and not root then
+			stop(player, "Your character is unavailable. Race over.")
+		elseif root and state then
 			local race = RaceData.Get(state.Id)
 			local course = courses[state.Id]
-			if (root.Position - course.Points[state.Index]).Magnitude > 1600 then
+			local now = os.clock()
+			local displacement = (root.Position - state.LastPosition).Magnitude
+			local allowed = 80 + state.SpeedLimit * (now - state.LastTick)
+			state.LastTick = now
+			state.LastPosition = root.Position
+			if not (displacement <= allowed) then
+				stop(player, "Your position changed too quickly. Race over.")
+			elseif (root.Position - course.Points[state.Index]).Magnitude > 1600 then
 				stop(player, "You left the course. Race over.")
 			elseif not modeOk(player, race) then
 				stop(player, if race.Mode == "Car" then "You left your car. Race over." else "Race over.")

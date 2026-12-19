@@ -11,14 +11,20 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
+local DataService = require(script.Parent:WaitForChild("DataService"))
+local infrastructure = script.Parent.Parent:WaitForChild("Infrastructure")
+local Contracts = require(infrastructure:WaitForChild("RemoteContracts"))
+
 local RemoteService = {}
+local ready = {}
+local syncCallbacks = {}
 
 local events = {}    -- [name] = RemoteEvent
 local functions = {} -- [name] = RemoteFunction
 local callLog = {}   -- [player] = { [remoteName] = { count = n, windowStart = t } }
 
 -- Returns true if this player is sending this remote too fast
-local function isRateLimited(player, remoteName)
+local function isRateLimited(player, remoteName, limit)
 	local now = os.clock()
 	local playerLog = callLog[player]
 	if not playerLog then
@@ -33,10 +39,10 @@ local function isRateLimited(player, remoteName)
 	end
 
 	entry.count += 1
-	if entry.count == Config.Network.RateLimitMaxCalls + 1 then
+	if entry.count == limit + 1 then
 		warn(string.format("[RemoteService] %s is spamming '%s' - ignoring extra calls", player.Name, remoteName))
 	end
-	return entry.count > Config.Network.RateLimitMaxCalls
+	return entry.count > limit
 end
 
 local function getOrCreate(folder, className, name)
@@ -70,6 +76,7 @@ function RemoteService:Init()
 
 	Players.PlayerRemoving:Connect(function(player)
 		callLog[player] = nil
+		ready[player] = nil
 	end)
 
 	print(string.format("[RemoteService] Ready: %d events, %d functions", #Remotes.Events, #Remotes.Functions))
@@ -79,6 +86,41 @@ function RemoteService:Start()
 	-- Nothing to start; other services call Connect/SetFunction during their Start()
 end
 
+function RemoteService:OnClientReady(callback)
+	table.insert(syncCallbacks, callback)
+end
+
+function RemoteService:MarkClientReady(player)
+	local alreadyReady = ready[player]
+	ready[player] = true
+	for _, callback in syncCallbacks do
+		task.defer(callback, player)
+	end
+	return not alreadyReady
+end
+
+local function rejection(player, name, contract, ...)
+	if isRateLimited(player, "*", 75) or isRateLimited(player, name, contract.limit) then
+		return "rate_limited"
+	end
+	if not Contracts.validate(contract, ...) then
+		return "invalid_arguments"
+	end
+	if name ~= "ClientReady" and (not ReplicatedStorage:GetAttribute("ServerReady")
+		or not ready[player] or not DataService:IsLoaded(player))
+	then
+		return "not_ready"
+	end
+	return nil
+end
+
+local rejectionMessages = {
+	rate_limited = "Too many requests. Try again shortly.",
+	invalid_arguments = "This request contains invalid arguments.",
+	not_ready = "Your game is still loading.",
+	error = "The server could not complete this request.",
+}
+
 -- Listen for a RemoteEvent from clients.
 -- handler(player, ...) - remember: everything after 'player' comes from the client and can't be trusted!
 function RemoteService:Connect(name, handler)
@@ -87,8 +129,9 @@ function RemoteService:Connect(name, handler)
 		error("[RemoteService] Unknown RemoteEvent '" .. tostring(name) .. "' - add it to Shared > Remotes", 2)
 	end
 
+	local contract = assert(Contracts.get(name, false), "Missing incoming contract for " .. name)
 	remote.OnServerEvent:Connect(function(player, ...)
-		if isRateLimited(player, name) then
+		if rejection(player, name, contract, ...) then
 			return
 		end
 		local ok, err = pcall(handler, player, ...)
@@ -105,14 +148,16 @@ function RemoteService:SetFunction(name, handler)
 		error("[RemoteService] Unknown RemoteFunction '" .. tostring(name) .. "' - add it to Shared > Remotes", 2)
 	end
 
+	local contract = assert(Contracts.get(name, true), "Missing incoming contract for " .. name)
 	remote.OnServerInvoke = function(player, ...)
-		if isRateLimited(player, name) then
-			return nil
+		local reason = rejection(player, name, contract, ...)
+		if reason then
+			return false, rejectionMessages[reason], reason
 		end
 		local results = table.pack(pcall(handler, player, ...))
 		if not results[1] then
 			warn(string.format("[RemoteService] Error in function '%s' from %s: %s", name, player.Name, tostring(results[2])))
-			return nil
+			return false, rejectionMessages.error, "error"
 		end
 		return table.unpack(results, 2, results.n)
 	end
@@ -125,8 +170,8 @@ function RemoteService:FireClient(player, name, ...)
 		warn("[RemoteService] Tried to fire unknown event '" .. tostring(name) .. "'")
 		return
 	end
-	if player.Parent ~= Players then
-		return -- player already left
+	if player.Parent ~= Players or not ready[player] then
+		return
 	end
 	remote:FireClient(player, ...)
 end

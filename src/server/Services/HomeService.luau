@@ -21,7 +21,7 @@ local RemoteService = require(script.Parent:WaitForChild("RemoteService"))
 local GameEvents = require(script.Parent:WaitForChild("GameEvents"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
-local WantedService = require(script.Parent:WaitForChild("WantedService"))
+local TravelService = require(script.Parent:WaitForChild("TravelService"))
 
 local HomeService = {}
 
@@ -734,6 +734,17 @@ local function spotCFrame(instance, spotIndex)
 	return CFrame.lookAt(world, look)
 end
 
+local function ownInteriorRoot(player, homes, instance)
+	if not homes or not instance or not homes.Owned[instance.HomeId] or homes.Active ~= instance.HomeId
+		or player:GetAttribute("Interior") ~= "Home" or player:GetAttribute("VisitingHome") ~= nil
+	then
+		return nil
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid and humanoid.Health > 0 and character:FindFirstChild("HumanoidRootPart") or nil
+end
+
 local function showSpot(player, instance, spotIndex)
 	local homes = homesOf(player)
 	if not homes then
@@ -772,7 +783,9 @@ local function showSpot(player, instance, spotIndex)
 			sleep.Parent = model.PrimaryPart
 			sleep.Triggered:Connect(function(who)
 				local humanoid = who.Character and who.Character:FindFirstChildOfClass("Humanoid")
-				if who == player and humanoid then
+				local root = if who == player and instances[player] == instance
+					then ownInteriorRoot(player, homesOf(player), instance) else nil
+				if root and humanoid and (root.Position - cframe.Position).Magnitude <= 13 then
 					humanoid.Health = humanoid.MaxHealth
 					notify(player, "You took a nap. Fully rested and healed!")
 				end
@@ -1130,13 +1143,12 @@ buyDecor = function(player, decorId)
 	local homes, data = homesOf(player)
 	local instance = instances[player]
 	local decor = HomeData.GetDecor(decorId)
-	if not homes or not instance or not decor then
-		return false, "Go home first."
+	local root = ownInteriorRoot(player, homes, instance)
+	local entry = instance and instance.DecorButtons and instance.DecorButtons[decorId]
+	if not decor or not root or not entry or (root.Position - entry.Button.Position).Magnitude > 13 then
+		return false, "Use your home's design board to decorate."
 	end
 	local home = HomeData.GetHome(instance.HomeId)
-	if not homes.Owned[home.Id] then
-		return false, "You can only decorate a home you own."
-	end
 	homes.Decor = homes.Decor or {}
 	homes.Decor[home.Id] = homes.Decor[home.Id] or {}
 	if homes.Decor[home.Id][decorId] then
@@ -1148,7 +1160,6 @@ buyDecor = function(player, decorId)
 	end
 	homes.Decor[home.Id][decorId] = true
 	applyDecor(instance, decorId)
-	local entry = instance.DecorButtons and instance.DecorButtons[decorId]
 	if entry then
 		labelButton(entry.Button, decor.Name, "OWNED", true)
 		entry.Prompt.Enabled = false
@@ -1187,7 +1198,10 @@ local function buildInstance(player, homeId)
 	leave.RequiresLineOfSight = false
 	leave.Parent = door
 	leave.Triggered:Connect(function(who)
-		if who == player or who:GetAttribute("VisitingHome") == player.UserId then
+		local root = who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position - door.Position).Magnitude <= 13
+			and (who == player or who:GetAttribute("VisitingHome") == player.UserId)
+		then
 			HomeService:Leave(who)
 		end
 	end)
@@ -1226,32 +1240,22 @@ end
 ----------------------------------------------------------------------
 function HomeService:GoHome(player)
 	local homes = homesOf(player)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not homes or not humanoid or humanoid.Health <= 0 then
-		return false, "Can't go home right now."
-	end
-	if not homes.Active then
+	if not homes or not homes.Active or not homes.Owned[homes.Active] or not HomeData.GetHome(homes.Active) then
 		return false, "You don't own a home yet. Visit Lone Star Realty in Uptown!"
 	end
-	if humanoid.SeatPart then
-		return false, "Get out of your seat first."
-	end
-	if WantedService:GetStars(player) > 0 then
-		return false, "Not with the cops on your tail! Lose them first."
-	end
-	if player:GetAttribute("Indoors") then
-		return false, "Leave this building first."
+	local character, root, reason = TravelService:Check(player)
+	if not character then
+		return false, reason
 	end
 	local instance = instances[player]
 	if not instance or instance.HomeId ~= homes.Active then
 		instance = buildInstance(player, homes.Active)
 	end
-	local root = character:FindFirstChild("HumanoidRootPart")
-	returnSpots[player] = root and root.CFrame or CFrame.new(0, 5, 30)
+	returnSpots[player] = root.CFrame
 	player:SetAttribute("Interior", "Home")
 	player:SetAttribute("Indoors", true)
 	character:PivotTo(instance.Spawn)
+	TravelService:Record(player)
 	local home = HomeData.GetHome(homes.Active)
 	RemoteService:FireClient(player, "InteriorEntered", home.Name, "Home")
 	return true, "Welcome home!"
@@ -1278,6 +1282,9 @@ function HomeService:Preview(player, homeId)
 end
 
 function HomeService:Leave(player)
+	if player:GetAttribute("Interior") ~= "Home" or not returnSpots[player] then
+		return
+	end
 	local spot = returnSpots[player] or CFrame.new(0, 5, 30)
 	returnSpots[player] = nil
 	if player:GetAttribute("VisitingHome") == nil then
@@ -1294,7 +1301,10 @@ end
 function HomeService:PickUp(player, spotIndex)
 	local homes = homesOf(player)
 	local instance = instances[player]
-	if not homes or not instance or player:GetAttribute("Interior") ~= "Home" then
+	local root = ownInteriorRoot(player, homes, instance)
+	if not root or not instance.Slots[spotIndex]
+		or (root.Position - spotCFrame(instance, spotIndex).Position).Magnitude > 13
+	then
 		return false, "Go home first."
 	end
 	local placed = homes.Furniture[instance.HomeId]
@@ -1314,12 +1324,16 @@ local function furnish(player, furnitureId, spotIndex)
 	local homes = homesOf(player)
 	local instance = instances[player]
 	local item = HomeData.GetFurniture(furnitureId)
-	if not homes or not instance or player:GetAttribute("Interior") ~= "Home" or player:GetAttribute("VisitingHome") then
+	local root = ownInteriorRoot(player, homes, instance)
+	if not root then
 		return false, "Go home to place furniture."
 	end
 	spotIndex = tonumber(spotIndex)
 	if not item or not spotIndex or not instance.Slots[spotIndex] then
 		return false, "That spot doesn't exist."
+	end
+	if (root.Position - spotCFrame(instance, spotIndex).Position).Magnitude > 13 then
+		return false, "Move closer to that furniture spot."
 	end
 	homes.Furniture[instance.HomeId] = homes.Furniture[instance.HomeId] or {}
 	local placed = homes.Furniture[instance.HomeId]
@@ -1367,14 +1381,20 @@ local function listFor(player)
 		Bonus = player:GetAttribute("IncomeBonus") or 0,
 		Storage = homes.Storage,
 		Placed = placedCount,
+		GuestsAllowed = data.Settings.HomeGuests,
 	}
 end
 
 -- Players who are home right now (and can be visited)
+local function acceptsGuests(owner, instance)
+	local homes, data = homesOf(owner)
+	return data and data.Settings.HomeGuests == true and ownInteriorRoot(owner, homes, instance) ~= nil
+end
+
 local function visitable(player)
 	local list = {}
 	for owner, instance in instances do
-		if owner ~= player and owner.Parent == Players and owner:GetAttribute("Interior") == "Home" and owner:GetAttribute("VisitingHome") == nil then
+		if owner ~= player and owner.Parent == Players and acceptsGuests(owner, instance) then
 			local home = HomeData.GetHome(instance.HomeId)
 			table.insert(list, { UserId = owner.UserId, Name = owner.DisplayName, Home = home and home.Name or "Home" })
 		end
@@ -1385,26 +1405,19 @@ end
 function HomeService:Visit(player, userId)
 	local owner = Players:GetPlayerByUserId(tonumber(userId) or 0)
 	local instance = owner and instances[owner]
-	if not owner or owner == player or not instance or owner:GetAttribute("Interior") ~= "Home" then
-		return false, "They aren't home right now."
+	if not owner or owner == player or not instance or not acceptsGuests(owner, instance) then
+		return false, "That home isn't open for visitors."
 	end
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 or humanoid.SeatPart then
-		return false, "Can't visit right now."
+	local character, root, reason = TravelService:Check(player)
+	if not character then
+		return false, reason
 	end
-	if WantedService:GetStars(player) > 0 then
-		return false, "Lose the cops before you go visiting!"
-	end
-	if player:GetAttribute("Indoors") then
-		return false, "Leave this building first."
-	end
-	local root = character:FindFirstChild("HumanoidRootPart")
-	returnSpots[player] = root and root.CFrame or CFrame.new(0, 5, 30)
+	returnSpots[player] = root.CFrame
 	player:SetAttribute("VisitingHome", owner.UserId)
 	player:SetAttribute("Interior", "Home")
 	player:SetAttribute("Indoors", true)
 	character:PivotTo(instance.Spawn)
+	TravelService:Record(player)
 	local home = HomeData.GetHome(instance.HomeId)
 	RemoteService:FireClient(player, "InteriorEntered", owner.DisplayName .. "'s " .. (home and home.Name or "Home"), "Home")
 	notify(owner, player.DisplayName .. " came over to visit!")
@@ -1446,6 +1459,9 @@ local function handleAction(player, action, a, b)
 		if not home or not homes.Owned[home.Id] then
 			return false, "You don't own that home."
 		end
+		if player:GetAttribute("Interior") == "Home" then
+			return false, "Leave the home before moving."
+		end
 		homes.Active = home.Id
 		refreshBonus(player)
 		return true, "You moved into the " .. home.Name .. "."
@@ -1461,6 +1477,12 @@ local function handleAction(player, action, a, b)
 		return buyDecor(player, a)
 	elseif action == "Visitable" then
 		return true, visitable(player)
+	elseif action == "SetGuests" then
+		data.Settings.HomeGuests = a
+		if not a then
+			sendGuestsHome(player)
+		end
+		return true, if a then "Visitors are welcome when you're home." else "Your home is private."
 	elseif action == "Visit" then
 		local ok, message = HomeService:Visit(player, a)
 		if not ok then
@@ -1485,8 +1507,13 @@ function HomeService:Start()
 	end)
 	local function hook(player)
 		player.CharacterAdded:Connect(function()
-			if player:GetAttribute("Interior") == "Home" then
+			if returnSpots[player] then
+				if player:GetAttribute("VisitingHome") == nil then
+					sendGuestsHome(player)
+				end
 				player:SetAttribute("Interior", nil)
+				player:SetAttribute("Indoors", false)
+				RemoteService:FireClient(player, "InteriorEntered", nil, nil)
 			end
 			player:SetAttribute("VisitingHome", nil)
 			returnSpots[player] = nil

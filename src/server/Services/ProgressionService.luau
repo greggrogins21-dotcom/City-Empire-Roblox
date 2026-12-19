@@ -61,6 +61,12 @@ end
 function ProgressionService:Init() end
 
 function ProgressionService:Start()
+	RemoteService:OnClientReady(function(player)
+		local data = DataService:GetData(player)
+		if data then
+			push(player, data)
+		end
+	end)
 	DataService:OnPlayerLoaded(function(player, data)
 		-- EconomyService creates leaderstats first; add a Level stat next to Cash
 		local leaderstats = player:FindFirstChild("leaderstats") or player:WaitForChild("leaderstats", 5)

@@ -13,18 +13,18 @@ local CityLayout = require(Shared:WaitForChild("CityLayout"))
 local RemoteService = require(script.Parent:WaitForChild("RemoteService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 
+local TravelService = require(script.Parent:WaitForChild("TravelService"))
+
 local PlotService = {}
 
 local FREE_COLOR = Color3.fromRGB(110, 170, 85)
 local OWNED_COLOR = Color3.fromRGB(95, 150, 190)
 local CLAIM_DISTANCE = 15 -- server-side check: how close the player must be to the sign
-local TELEPORT_COOLDOWN = 5 -- seconds between "My Plot" teleports
 
 local plots = {} -- [id] = { Id, Model, Base, Sign, Label, Prompt, Owner, Position, RoadSide }
 local plotByPlayer = {} -- [player] = plot
 local claimedCallbacks = {}
 local releasedCallbacks = {}
-local lastTeleport = {} -- [player] = time
 
 -- Updates the sign, color and prompt to match who owns the plot
 local function refreshPlot(plot)
@@ -148,7 +148,6 @@ local function claimPlot(player, plot)
 end
 
 local function releasePlot(player)
-	lastTeleport[player] = nil
 	local plot = plotByPlayer[player]
 	if not plot then
 		return
@@ -187,19 +186,15 @@ local function teleportToPlot(player)
 		notify(player, "You don't have a plot yet.")
 		return
 	end
-	local now = os.clock()
-	if lastTeleport[player] and now - lastTeleport[player] < TELEPORT_COOLDOWN then
+	local character, _, reason = TravelService:Check(player)
+	if not character then
+		notify(player, reason)
 		return
 	end
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root then
-		return
-	end
-	lastTeleport[player] = now
 	-- Stand on the road side of the plot, looking at it
 	local standAt = plot.Position + Vector3.new(0, 3, plot.RoadSide * (Config.Plots.Size / 2 + 4))
 	character:PivotTo(CFrame.lookAt(standAt, Vector3.new(plot.Position.X, standAt.Y, plot.Position.Z)))
+	TravelService:Record(player)
 end
 
 ----------------------------------------------------------------------
