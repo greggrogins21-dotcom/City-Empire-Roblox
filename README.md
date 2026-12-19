@@ -1,3 +1,7 @@
+## Latest playable snapshot — Motor Works
+
+Open `CityEmpire-MotorWorks.rbxl` in Studio and press Play. Use **Motor Works** for the business ledger and GPS. Start events at the showroom board. See [MOTORWORKS-TESTS.md](MOTORWORKS-TESTS.md) for setup, verified results and prioritized remaining work. The earlier snapshots remain available below.
+
 # City Empire — DFW prototype
 
 Open CityEmpire-DFW-Prototype.rbxl in Roblox Studio and press Play. The new Trinity Exchange district is generated at server startup. CityEmpire-StudioSnapshot.rbxl preserves the earlier place.
