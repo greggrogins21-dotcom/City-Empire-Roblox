@@ -1,3 +1,5 @@
+GitHub file locations: source scripts and .rbxmx imports are at the repository root. The local delivery organizes them into source/ and packages/.
+
 # Motor Works release notes and test record
 
 ## Open and play
