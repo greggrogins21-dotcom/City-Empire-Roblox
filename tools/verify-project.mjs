@@ -40,6 +40,12 @@ for (const [instance, node] of byPath) {
     for (const _ of match[1].matchAll(/\.Parent/g)) parent = posix.dirname(parent);
     modulePaths.add(parent + "/" + match[2]);
   }
+  for (const alias of source.matchAll(/\blocal (\w+) = script\.Parent((?:\.Parent)*):WaitForChild\("(\w+)"\)/g)) {
+    let parent = posix.dirname(instance);
+    for (const _ of alias[2].matchAll(/\.Parent/g)) parent = posix.dirname(parent);
+    const calls = new RegExp(`\\brequire\\(${alias[1]}:WaitForChild\\("(\\w+)"\\)\\)`, "g");
+    for (const match of source.matchAll(calls)) modulePaths.add(parent + "/" + alias[3] + "/" + match[1]);
+  }
   for (const target of modulePaths) assert.equal(byPath.get(target)?.className, "ModuleScript", `${file} -> ${target}`);
   edges.push([instance, [...modulePaths].sort()]);
 }

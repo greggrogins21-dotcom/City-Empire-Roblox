@@ -19,4 +19,20 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $sources = @(Get-ChildItem src -Recurse -Filter '*.luau' | ForEach-Object FullName)
 & ./.local-tools/luau/luau-compile.exe --null @sources
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$tests = @(Get-ChildItem tests -Filter '*.test.luau' | ForEach-Object FullName)
+foreach ($testFile in $tests) {
+    & ./.local-tools/luau/luau.exe $testFile
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+}
+$serviceBody = Get-Content src/server/Services/DataService.luau -Raw
+$harnessBody = Get-Content tests/DataService.mock.luau -Raw
+Set-Content -Path build/data-service.mock.luau -Encoding ascii -Value "local function loadDataService()`n$serviceBody`nend`n$harnessBody"
+& ./.local-tools/luau/luau.exe build/data-service.mock.luau
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$strictModules = @(Get-ChildItem src/server/Infrastructure -Recurse -Filter '*.luau' |
+    Where-Object { (Get-Content $_.FullName -TotalCount 1) -eq '--!strict' } | ForEach-Object FullName)
+if ($strictModules) {
+    & ./.local-tools/luau/luau-analyze.exe @strictModules
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+}
 Write-Output "Verified archived snapshot, Rojo build and placement, static references, and compilation of $($sources.Count) scripts."
