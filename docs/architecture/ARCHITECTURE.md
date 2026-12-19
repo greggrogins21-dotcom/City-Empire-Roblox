@@ -10,7 +10,7 @@ ServerMain preserves the original service ordering at the baseline. Map, Landmar
 
 ## Player persistence
 
-Production retains the `PlayerData_v1` store and `Player_<UserId>` keys. Studio uses `PlayerData_Studio_v1`. A unique token fences each load and write. New leases last 600 seconds, and a legacy lock gets the same grace period from its last recorded renewal. The server stops exposing loaded profile data near expiry if renewal cannot be confirmed. Saves serialize per player and send a stable copy to UpdateAsync. Departure and shutdown retry final saves within the lease. Unknown outcomes remain unconfirmed until a later response.
+The server allowlist binds staging and production to separate universe and place IDs. Production retains `PlayerData_v1` and `Player_<UserId>` keys when authorized. Staging uses `PlayerData_Staging_v1`. Other Studio sessions use a process-local store, and unknown hosted places fail closed. A unique token fences each load and write. New leases last 600 seconds, and a legacy lock gets the same grace period from its last recorded renewal. The server stops exposing loaded profile data near expiry if renewal cannot be confirmed. Saves serialize per player and send a stable copy to UpdateAsync. Departure and shutdown retry final saves within the lease. Unknown outcomes remain unconfirmed until a later response.
 
 Version 2 reconciles missing fields and retains gameplay fields owned by other services. Invalid known fields and unsupported envelopes stop the load. Existing gameplay uses the mutable profile API, so future code that yields must reacquire its profile reference before further mutation. Before any change to a live experience, drain legacy servers because the old loader ignores lease tokens.
 
@@ -36,6 +36,6 @@ Tutorial progress is monotonic and persisted with the player's skipped state. Co
 
 ## Local operations
 
-`Diagnostics` stores per-server counters and monetary deltas for incoming request rejections, handler errors, profile loads and errors, economy transactions, and receipt confirmation. In Studio, `/diagnostics` prints the aggregated counters to Output. Counters are process-local and reset when the server stops. ShopData's purchase flag remains disabled.
+`Diagnostics` stores per-server counters and monetary deltas for incoming request rejections, handler errors, profile loads and errors, economy transactions, and receipt confirmation. In the Development environment, `/diagnostics` prints the aggregated counters to Output. Counters are process-local and reset when the server stops. ShopData's purchase flag remains disabled.
 
 See [the build and sync workflow](../../README.md) and [baseline inventory](../audit/BASELINE.md). Rojo project and sync flags follow its [project format](https://rojo.space/docs/v7/project-format/) and [sync rules](https://rojo.space/docs/v7/sync-details/).

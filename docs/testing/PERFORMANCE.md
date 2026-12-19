@@ -24,4 +24,4 @@ The sample reports interval timing and OS-reported memory. Use the Roblox profil
 | TrafficController and PedestrianController | Client simulations already use reduced mobile population limits and spawn/despawn distances. Compare dense districts and outlying towns. |
 | WeatherController | Night changes now use an attribute signal, and streamed-out lamps and windows leave tracking immediately. Inspect memory after repeatedly leaving and returning to the same district. |
 
-No Roblox runtime performance captures were available for this branch.
+See the [measured Studio baseline](PERFORMANCE_REPORT.md).

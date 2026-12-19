@@ -1,20 +1,17 @@
-# Test results
+# Verification results
 
-| Check | Result |
-| --- | --- |
-| Original archive hash and extraction | Pass. All 167 instance references and 80 script sources inventoried. |
-| `./tools/check.ps1 -Baseline` | Pass. Pinned Rojo build and sourcemap, all original script hashes and classes, recognized static require and remote references, and all 80 Luau files compiled. |
-| Profile regression suite | Pass in Luau CLI. Schema reconciliation, future and invalid version rejection, balance and nested field validation, lease expiry and foreign lock handling. |
-| DataService integration harness | Pass with mock Roblox services. Existing save migration, transient write response loss, competing join, missing and replaced lock fencing, release and shutdown persistence, expired access and failed load. |
-| Economy and receipt rules | Pass in Luau CLI. Whole-amount validation, transfer conservation, exact caps, atomic upgrade calculation, receipt ID matching, one-time entitlement, home ownership, and replay beyond 100 receipts. |
-| StoreService integration harness | Pass with mock Roblox services. Receipt stays pending before load and through out-of-service and ambiguous write responses. Replays resolve after persistence with a single reward across reconnect. |
-| Server lifecycle and incoming requests | Pass in Luau CLI. Mock ServerMain success, optional dependency failure, critical initialization and start failure. Contract tests cover actions, argument types, numeric limits, trailing nil compatibility and unsupported request names. |
-| Fast travel | Pass for isolated policy logic with wanted, seated, indoors, dead, race and cooldown cases. |
-| Mission content and asset ownership | Pass for 71 mission IDs, required NPC and prerequisite references, acyclic prerequisites, reward values, recognized event producers and previously acquired asset counts. Producer coverage is source-level and still requires exercising the world interactions. |
-| Careers | Pass in Luau CLI. Six configurations load, and promotion thresholds and wage calculations pass. The service harness verifies a fixed-route shift and a ranch shift, location and level checks, payout retry at capacity, replay rejection, distinct chores, reconnect and resignation. |
-| Navigation and onboarding | Projection round-trip, city road snapping and out-of-grid fallback passed, as did tutorial gating, pause/resume and completion. Map labels, waypoint interaction and the UI layout await Studio. |
-| Economy scenarios | The source-driven model generated three projections. Catalog IDs and prices, offline minimum duration and caps, and franchise prerequisites passed. See [economy baseline](../development/ECONOMY.md). |
-| Benchmark harness | Compiles with Luau CLI. Actual profiling remains pending. See [performance budgets and capture instructions](PERFORMANCE.md). |
-| Local diagnostics | Pass for numeric aggregation, negative deltas and snapshot isolation. Studio chat command and output remain pending manual validation. |
-| Roblox Studio | Pending. Only the installer was found. |
-| Multiplayer, persistence API, and performance | Pending Studio and isolated test-environment acceptance. |
+Run on December 19, 2026 against the integrated development source. `./tools/check.ps1` ran the static, unit and mocked integration groups. GitHub Actions reported success on the three-way merge `a109fac`.
+
+| Category | Scope | Result |
+| --- | --- | --- |
+| Archive and place | Original archive hash and 167 instances/80 scripts. Studio v76 archive has 183 instances/90 scripts. Assembled delivery preserves all 183 original serialized instances and matches all 112 script paths, classes and source bytes. | Pass |
+| Static and content checks | Pinned Rojo sourcemap and build, Luau compile for 112 mapped game scripts, recognized require paths and remote contracts, 71 mission IDs, event names, prerequisites and NPC references. | Pass |
+| Luau unit and content suites | Profile schema and leases, exact wallet and receipt rules, remote contract validation, travel, bootstrap, configuration and trusted environment selection, ownership objectives, career and navigation rules, diagnostics and economy projections. | Pass |
+| Mock Roblox integration | DataService, StoreService and careers. Covers competing joins, ownership loss, load/save faults, response-loss retry, receipt confirmation and replay, shutdown, representative delivered work, payout limits and reconnect. | Pass |
+| Studio solo runtime | Ready sequence, worlds, remotes, profile and HUD mounts, career/mission/property reads, onboarding pause and resume, and banking invalid-amount handling. | Pass for executed assertions |
+| Studio multiplayer runtime | Two clients got independent loaded profiles and different plots. Both observed the readiness acknowledgment, read 6 careers, 71 missions and 28 property locations, paused/resumed onboarding and received banking rejection. The desktop map registered and cleared a custom waypoint, and the career UI accepted a logistics application and started a shift. | Pass for executed checks. [Studio acceptance](STUDIO_ACCEPTANCE.md) |
+| Studio performance | Solo and two-client stationary captures. Solo ready in 3.283 seconds, client p95 76.09 ms and server p95 31.95 ms. Both test types exceeded interval budgets. | Fail for frame interval gates |
+| Hosted staging | Separate staging universe and place IDs are unset. Live DataStore, staged reconnect and cross-server locking await staging. | Blocked |
+| Real devices | Touch, controller and real-device timings await acceptance. | Not run |
+
+The static job verifies syntax, recognized require references and content contracts. It does not provide a full Studio engine typecheck. The local Studio probe uses ephemeral profiles. Mocked async behavior is covered independently from the engine acceptance. See [grouped test evidence](STUDIO_ACCEPTANCE.md) and [performance measurements](PERFORMANCE_REPORT.md).

@@ -101,6 +101,9 @@ end
 function RemoteService:MarkClientReady(player)
 	local alreadyReady = ready[player]
 	ready[player] = true
+	if not alreadyReady then
+		player:SetAttribute("ClientReadyAcknowledged", true)
+	end
 	for _, callback in syncCallbacks do
 		task.defer(callback, player)
 	end

@@ -227,10 +227,8 @@ end
 
 function MapController:Init()
 	local gui = UIKit.ScreenGui("NavigationGui")
-	local open = UIKit.SideButton(gui, "MAP", ACCENT, 0)
-	open.AnchorPoint = Vector2.new(0, 0)
-	open.Position = UDim2.fromOffset(12, 12)
-	open.Size = UDim2.fromOffset(76, 34)
+	gui.DisplayOrder = 10
+	local open = UIKit.TopbarButton("MapLauncherGui", "MAP", ACCENT, 0)
 	local minimap = Instance.new("Frame")
 	minimap.Position = UDim2.fromOffset(12, 54)
 	minimap.Size = UDim2.fromOffset(120, 120)

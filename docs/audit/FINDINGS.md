@@ -27,3 +27,16 @@ RemoteService applies a player-wide rate limit, per-contract limits, argument an
 | `CareerAction`, `OnboardingAction` | Work outcomes require the current server-owned shift and a valid site or chore. Tutorial map acknowledgement carries no currency or progression reward. |
 
 Roblox prompts, touch signals, seats, and internal GameEvents can also initiate actions. The reviewed work includes teller endpoints, CountryService chores, home furniture and door interactions, collecting and racing. Remaining physical interactions and full multiplayer behavior require further review and Studio acceptance.
+
+## Integration and acceptance findings
+
+| ID | Priority | Finding and current status |
+| --- | --- | --- |
+| QA-01 | P0 | Hosted DataStore and cross-server lease behavior require a dedicated private staging universe and place. Environment allowlisting and store routing passed CLI tests. A redundant write after observed lease release was removed and covered by the mock regression. Cloud acceptance remains blocked. |
+| QA-02 | P1 | One startup request group failed in the first two-client run despite GUI mounting. The test had no server acknowledgment of the client-ready handshake. Both clients passed after the rerun waited for acknowledgment and logged each endpoint result. Controlled resync and failure injection remain open. |
+| QA-03 | P1 | Full world progression remains open, including career prompt reachability, wallet-cap feedback in remaining historical reward paths, mission events, active business income, banking, transport, property and onboarding completion. |
+| QA-04 | P1 | Local player profile references and plot assignments were independent in a two-client test. Simultaneous purchases, guest permissions, race behavior, departure and reconnect still need integrated gameplay runs. |
+| QA-05 | P1 | Top-bar buttons conflicted with CoreGui and desktop waypoints had a vertical offset. Launchers now use Roblox's top-bar safe area, and input uses the map surface's coordinate space. Desktop map placement, clear and Careers launch passed. The Roblox People list can cover the map action bar until dismissed. Touch and gamepad remain open. |
+| QA-06 | P2 | Server and desktop client p95 missed provisional frame budgets. Solo and local two-client captures establish baseline evidence. Asset wrapping warnings were also present in Studio. Isolate script, mesh and network costs with comparable tests on actual devices. |
+
+The regional Studio scripts now use the centralized contracts and limit context-sensitive actions to server-observed state and location. Motor Works purchases use the same vehicle purchase operation as Empire Motors. Hosted unknown environments fail closed, staging requires an exact allowlisted pair, and Development uses process-local profiles. [Reconciliation decisions](../integration/RECONCILIATION_REPORT.md)

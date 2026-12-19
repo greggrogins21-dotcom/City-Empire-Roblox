@@ -62,6 +62,23 @@ function UIKit.SideButton(gui, text, color, slot)
 	return button
 end
 
+function UIKit.TopbarButton(guiName, text, color, slot)
+	local gui = UIKit.ScreenGui(guiName)
+	gui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+	local button = UIKit.SideButton(gui, text, color, slot)
+	button.AnchorPoint = Vector2.new(0, 0.5)
+	local function layout()
+		local compact = gui.AbsoluteSize.X < 195
+		local firstWidth = if compact then 54 else 76
+		local width = if slot == 0 then firstWidth else (if compact then 79 else 106)
+		button.Position = UDim2.new(0, if slot == 0 then 4 else firstWidth + 8, 0.5, 0)
+		button.Size = UDim2.fromOffset(width, 32)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	layout()
+	return button
+end
+
 function UIKit.Panel(gui, accent)
 	local panel = {}
 
